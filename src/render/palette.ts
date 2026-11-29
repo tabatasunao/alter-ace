@@ -46,7 +46,15 @@ export function withAlpha(hex: string, alpha: number): string {
 
 export function readPalette(root: Element = document.documentElement): Palette {
   const styles = getComputedStyle(root);
-  const token = (name: string) => styles.getPropertyValue(name).trim() || '#ffffff';
+  return paletteFromTokens((name) => styles.getPropertyValue(name).trim());
+}
+
+/**
+ * The palette from a CSS custom property lookup (`--field` → its value, or '' when unset). Missing
+ * colors fall back to white, a missing damage type color to the accent.
+ */
+export function paletteFromTokens(lookup: (name: string) => string): Palette {
+  const token = (name: string) => lookup(name) || '#ffffff';
   const base = {
     field: token('--field'),
     grid: token('--grid'),
@@ -82,14 +90,14 @@ export function readPalette(root: Element = document.documentElement): Palette {
     aceShot: withAlpha(base.accent, 0.95),
     ring: withAlpha(base.accent, 0.24),
     aimLine: withAlpha(base.accent, 0.2),
-    fontDisplay: styles.getPropertyValue('--font-display').trim() || 'monospace',
+    fontDisplay: lookup('--font-display') || 'monospace',
     tone: (t) => tones[t],
     dim: (t) => dims[t],
     aura: (t) => auras[t],
     damageType: (id) => {
       if (!id) return base.accent;
       let c = typeColors.get(id);
-      if (!c) typeColors.set(id, (c = styles.getPropertyValue(`--${id}`).trim() || base.accent));
+      if (!c) typeColors.set(id, (c = lookup(`--${id}`) || base.accent));
       return c;
     },
   };
