@@ -131,8 +131,8 @@ export class HudView {
       b.tabIndex = -1;
       b.className = 'aim-btn';
       b.innerHTML = `<span class="k">${mode.key}</span>`;
-      b.appendChild(document.createTextNode(mode.name));
-      b.title = mode.desc;
+      b.appendChild(document.createTextNode(dataText.aimName(mode)));
+      b.title = dataText.aimDesc(mode);
       b.addEventListener('click', () => this.sink.setAimIndex(i));
       this.el.aimGrid.appendChild(b);
       return b;
