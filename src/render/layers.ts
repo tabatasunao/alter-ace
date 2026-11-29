@@ -10,6 +10,16 @@ export interface ViewBounds {
   readonly zoom: number;
 }
 
+/** Whether a circle of radius `r` around (x, y) can show inside the view. */
+export function nearView(view: ViewBounds, x: number, y: number, r: number): boolean {
+  return x + r >= view.x0 && x - r <= view.x1 && y + r >= view.y0 && y - r <= view.y1;
+}
+
+/** Whether a line from (x1, y1) to (x2, y2), drawn up to `r` wide on each side, can show inside the view (its box test). */
+export function segmentNearView(view: ViewBounds, x1: number, y1: number, x2: number, y2: number, r: number): boolean {
+  return Math.max(x1, x2) + r >= view.x0 && Math.min(x1, x2) - r <= view.x1 && Math.max(y1, y2) + r >= view.y0 && Math.min(y1, y2) - r <= view.y1;
+}
+
 export interface WorldFrame {
   readonly ctx: CanvasRenderingContext2D;
   readonly world: World;

@@ -79,6 +79,56 @@ const nested: UnitPainter = {
   },
 };
 
+/** Outline points (forward, side) in the unit's facing frame, in units of the shape's scale. */
+type Outline = readonly (readonly [number, number])[];
+
+/** Breacher's arrowhead, in half sizes (its tip reaches 2 world units further). */
+const CHEVRON: Outline = [
+  [1, 0],
+  [-1, 1],
+  [-0.35, 0],
+  [-1, -1],
+];
+/** Marksman's spearhead, in half sizes. */
+const SPEAR: Outline = [
+  [1.9, 0],
+  [0, 0.7],
+  [-1, 0],
+  [0, -0.7],
+];
+/** Circus's four-point star, in units of its point length. */
+const STAR: Outline = [
+  [1, 0],
+  [0.32, 0.32],
+  [0, 1],
+  [-0.32, 0.32],
+  [-1, 0],
+  [-0.32, -0.32],
+  [0, -1],
+  [0.32, -0.32],
+];
+
+/**
+ * Fills `points` × `scale` in the unit's facing frame (angle `a`) as a closed path. `tip` adds that
+ * many world units to the first point's forward reach.
+ */
+function fillShape(ctx: CanvasRenderingContext2D, u: Soldier, a: number, scale: number, points: Outline, tip = 0): void {
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  ctx.beginPath();
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i]!;
+    const f = p[0] * scale + (i === 0 ? tip : 0);
+    const side = p[1] * scale;
+    const x = u.x + f * c - side * s;
+    const y = u.y + f * s + side * c;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
 /** A regular polygon path centered on (x, y), its first corner at angle `rotation`. */
 function polygonPath(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, sides: number, rotation = 0): void {
   ctx.beginPath();
@@ -115,21 +165,11 @@ const chevron: UnitPainter = {
     const moving = Math.hypot(u.vx, u.vy) > 5;
     const t = u.target;
     const a = moving ? Math.atan2(u.vy, u.vx) : t ? Math.atan2(t.y - u.y, t.x - u.x) : u.team === ALLY ? 0 : Math.PI;
-    const c = Math.cos(a);
-    const s = Math.sin(a);
-    const pt = (fx: number, fy: number): [number, number] => [u.x + fx * c - fy * s, u.y + fx * s + fy * c];
     ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(...pt(h + 2, 0));
-    ctx.lineTo(...pt(-h, h));
-    ctx.lineTo(...pt(-h * 0.35, 0));
-    ctx.lineTo(...pt(-h, -h));
-    ctx.closePath();
-    ctx.fill();
+    fillShape(ctx, u, a, h, CHEVRON, 2);
   },
 };
 
-/** A square outline, the beam-armed sibling of the filled Trooper square (Beam Trooper). */
 /** A plus sign (Healer). */
 const cross: UnitPainter = {
   paint(ctx, u, color) {
@@ -141,6 +181,7 @@ const cross: UnitPainter = {
   },
 };
 
+/** A square outline, the beam-armed sibling of the filled Trooper square (Beam Trooper). */
 const frame: UnitPainter = {
   paint(ctx, u, color) {
     const s = u.size;
@@ -192,28 +233,12 @@ function halo(ctx: CanvasRenderingContext2D, u: Soldier, palette: Palette): void
   ctx.stroke();
 }
 
-/** Points (forward, side) in the unit's facing frame, as a closed filled path. */
-function fillShape(ctx: CanvasRenderingContext2D, u: Soldier, a: number, points: readonly (readonly [number, number])[]): void {
-  const c = Math.cos(a);
-  const s = Math.sin(a);
-  ctx.beginPath();
-  points.forEach(([f, side], i) => {
-    const x = u.x + f * c - side * s;
-    const y = u.y + f * s + side * c;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  });
-  ctx.closePath();
-  ctx.fill();
-}
-
 /** A long, thin spearhead aimed at the target (Marksman, long beam rifle). */
 const spear: UnitPainter = {
   paint(ctx, u, color, palette) {
     halo(ctx, u, palette);
-    const h = u.size / 2;
     ctx.fillStyle = color;
-    fillShape(ctx, u, facing(u), [[h * 1.9, 0], [0, h * 0.7], [-h, 0], [0, -h * 0.7]]);
+    fillShape(ctx, u, facing(u), u.size / 2, SPEAR);
   },
 };
 
@@ -221,10 +246,8 @@ const spear: UnitPainter = {
 const star: UnitPainter = {
   paint(ctx, u, color, palette) {
     halo(ctx, u, palette);
-    const r = u.size * 0.75;
-    const k = r * 0.32;
     ctx.fillStyle = color;
-    fillShape(ctx, u, Math.PI / 4, [[r, 0], [k, k], [0, r], [-k, k], [-r, 0], [-k, -k], [0, -r], [k, -k]]);
+    fillShape(ctx, u, Math.PI / 4, u.size * 0.75, STAR);
   },
 };
 

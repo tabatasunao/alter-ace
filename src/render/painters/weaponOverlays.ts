@@ -1,4 +1,4 @@
-import { TAU } from '../../core/math';
+import { clamp, TAU } from '../../core/math';
 import type { RailWeapon, SniperWeapon, WeaponBehaviorName } from '../../data/types';
 import type { Player, Unit, WeaponSlot } from '../../sim/entities';
 import { steadyFull, steadyShare } from '../../sim/weapons/behaviors/rail';
@@ -56,17 +56,20 @@ class SteadyAimOverlay implements WeaponOverlay {
   private full = false;
   /** The snap-in, from 1 when full strength is reached down to 0. */
   private snap = 0;
-  /** World time of the last update: a gap means the weapon was put away, so the snap starts over. */
+  /**
+   * World time of the last update. A gap means the weapon was put away, and time going backwards
+   * means a new World (one PlayerLayer outlives every battle): either way the snap starts over.
+   */
   private lastUpdate = -1;
 
   update(slot: WeaponSlot, P: Player, now: number): void {
     const w = slot.def as RailWeapon;
-    if (now - this.lastUpdate > 0.1) this.fullSince = -1;
+    if (now < this.lastUpdate || now - this.lastUpdate > 0.1) this.fullSince = -1;
     this.lastUpdate = now;
     this.full = steadyFull(w, P);
     if (this.full && this.fullSince < 0) this.fullSince = now;
     if (!this.full) this.fullSince = -1;
-    this.snap = this.full ? Math.max(0, 1 - (now - this.fullSince) / SNAP.time) : 0;
+    this.snap = this.full ? clamp(1 - (now - this.fullSince) / SNAP.time, 0, 1) : 0;
   }
 
   brackets(slot: WeaponSlot, P: Player): Brackets {

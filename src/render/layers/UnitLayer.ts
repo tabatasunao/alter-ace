@@ -2,18 +2,12 @@ import { TAU } from '../../core/math';
 import { ENEMY, unitTone, type Soldier } from '../../sim/entities';
 import type { WorldFrame, WorldLayer } from '../layers';
 import { withAlpha } from '../palette';
+import { cornerBrackets } from '../painters/paths';
 import { UNIT_PAINTERS, unitShape } from '../painters/unitPainters';
 
 const CULL_MARGIN = 30;
 /** A hit flash shows light for its first part, then dark for the rest, so it keeps its contrast. */
 const FLASH_DARK_BELOW = 0.035;
-/** Corner directions for the exposed brackets. */
-const EXPOSED_CORNERS = [
-  [-1, -1],
-  [1, -1],
-  [1, 1],
-  [-1, 1],
-] as const;
 /** Judder amplitude of a staggered unit at the start of its stagger, in world units. */
 const STAGGER_AMPLITUDE = 3;
 /** Boost glow radius as a multiple of unit size: around an enemy Commander, and around a unit its aura boosts. */
@@ -113,17 +107,11 @@ export class UnitLayer implements WorldLayer {
       }
       if (u.exposedT > 0) {
         // Exposed: pulsing corner brackets in the accent color, outside the stun outline.
-        const e = h + 7;
-        const L = 5;
         ctx.globalAlpha = 0.65 + 0.35 * Math.sin(world.impact.clock * 14);
         ctx.strokeStyle = palette.accent;
         ctx.lineWidth = 2;
         ctx.beginPath();
-        for (const [sx, sy] of EXPOSED_CORNERS) {
-          ctx.moveTo(x + sx * e, y + sy * (e - L));
-          ctx.lineTo(x + sx * e, y + sy * e);
-          ctx.lineTo(x + sx * (e - L), y + sy * e);
-        }
+        cornerBrackets(ctx, x, y, h + 7, 5);
         ctx.stroke();
         ctx.globalAlpha = 1;
       }

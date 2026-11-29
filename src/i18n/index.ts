@@ -45,7 +45,11 @@ export function localeDef(locale: Locale = current): LocaleDef {
   return LOCALES.find((l) => l.id === locale)!;
 }
 
-/** The first supported language in the browser's preference list, or English. */
+/**
+ * The first supported language in the browser's preference list, or English. Only the base
+ * language counts, so Traditional Chinese (zh-TW, zh-HK, zh-Hant) gets the Simplified table: for
+ * those readers it is closer than English.
+ */
 export function detectLocale(languages: readonly string[]): Locale {
   for (const lang of languages) {
     const base = lang.toLowerCase().split('-')[0];
@@ -53,6 +57,11 @@ export function detectLocale(languages: readonly string[]): Locale {
     if (hit) return hit.id;
   }
   return 'en';
+}
+
+/** Every UI text key (en.json, the source table) that starts with one of `prefixes`. */
+export function keysStartingWith(...prefixes: readonly string[]): string[] {
+  return Object.keys(en).filter((k) => prefixes.some((p) => k.startsWith(p)));
 }
 
 /** UI text for `key` in the current language (English when missing, or for `ENGLISH_ONLY` keys), with `{name}` placeholders filled from `params`. */

@@ -1,27 +1,49 @@
 import { TAU } from '../../core/math';
 import type { Effect, EffectType, HitResult } from '../../sim/entities';
+import { nearView, segmentNearView, type ViewBounds } from '../layers';
 import { withAlpha, type Palette } from '../palette';
-import { t, tm } from '../../i18n';
+import { keysStartingWith, t, tm } from '../../i18n';
+import { strokeArc, strokeLine } from './paths';
 
 /**
- * Draws one visual effect. `k` is its age from 0 to 1. Globals like alpha are reset by EffectLayer.
+ * Draws one visual effect. `k` is its age from 0 to 1. Globals like alpha are reset by EffectLayer;
+ * a painter that changes anything else (composite, line cap, text alignment) puts it back. Text
+ * painters set textAlign and textBaseline themselves.
  * To add an effect: add it to the Effect union (src/sim/entities.ts) and register a painter here.
  */
 export interface EffectPainter<E extends Effect = Effect> {
   paint(ctx: CanvasRenderingContext2D, f: E, k: number, palette: Palette): void;
+  /** Whether anything it draws can show inside the view (EffectLayer skips the rest). Err on the large side. */
+  visible(f: E, view: ViewBounds): boolean;
 }
 
 /** Seconds the hit marker's burst or ring plays (its label, if any, lasts longer). */
 const MARKER_TIME = 0.3;
 /** Translation keys of the hit labels. */
 const HIT_LABELS: Readonly<Record<HitResult, string>> = { critical: 'hit.critical', resisted: 'hit.resisted', shielded: 'hit.shielded', exposed: 'hit.exposed' };
-/** Every translated word drawn on the canvas (hit labels and callouts), for preloading their glyphs. */
-export const CANVAS_TEXT_KEYS: readonly string[] = [...Object.values(HIT_LABELS), 'callout.fullArmsReady', 'callout.dodge', 'callout.clash', 'callout.kills'];
+/**
+ * Every translated word drawn on the canvas, for preloading their glyphs: the hit labels (`hit.*`)
+ * and the callouts the sim emits (`callout.*`), read from the string table.
+ */
+export const CANVAS_TEXT_KEYS: readonly string[] = keysStartingWith('hit.', 'callout.');
+
+/**
+ * How far past their line or point effects draw, for culling. The slug: its muzzle ring (82) and
+ * sparks, plus its coils and glow per unit of width. The heavy beam: its flare rays, per unit of
+ * width. Hit markers: the burst and the rising label.
+ */
+const SLUG_REACH = { base: 90, perWidth: 3 };
+const HEAVY_REACH = 4.5;
+const HIT_MARKER_REACH = 60;
 
 /** A Railgun slug crosses its whole line in this many seconds (the hit itself is instant). */
 const SLUG_TRAVEL = 0.06;
 /** A full-strength slug's coiled discharge: wavelength along the wake, and step between points. */
 const COIL = { wave: 46, step: 6 };
+/** The two coils' phases, half a turn apart. */
+const COIL_PHASES: readonly number[] = [0, Math.PI];
+/** The slug's muzzle sparks: each ray's angle off the line, as its cosine and sine. */
+const MUZZLE_RAYS: readonly (readonly [number, number])[] = [-0.45, -0.2, 0.2, 0.45].map((a) => [Math.cos(a), Math.sin(a)] as const);
 
 /** The heavy beam's glow layers: width as a multiple of the core's body, and opacity. */
 const HEAVY_GLOW: readonly (readonly [number, number])[] = [
@@ -36,6 +58,7 @@ type EffectPainterRegistry = { readonly [T in EffectType]: EffectPainter<Extract
 
 export const EFFECT_PAINTERS: EffectPainterRegistry = {
   boom: {
+    visible: (f, v) => nearView(v, f.x, f.y, f.r + 2),
     paint(ctx, f, k, palette) {
       const inv = 1 - k;
       const color = palette.tone(f.tone);
@@ -52,6 +75,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
     },
   },
   debris: {
+    visible: (f, v) => nearView(v, f.x, f.y, f.s),
     paint(ctx, f, k, palette) {
       ctx.globalAlpha = 1 - k;
       ctx.fillStyle = palette.tone(f.tone);
@@ -59,6 +83,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
     },
   },
   spark: {
+    visible: (f, v) => nearView(v, f.x, f.y, 3),
     paint(ctx, f, k, palette) {
       ctx.globalAlpha = 1 - k;
       ctx.fillStyle = palette.tone(f.tone);
@@ -66,6 +91,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
     },
   },
   line: {
+    visible: (f, v) => segmentNearView(v, f.x, f.y, f.x2, f.y2, f.width),
     paint(ctx, f, k, palette) {
       const inv = 1 - k;
       ctx.globalAlpha = inv;
@@ -81,6 +107,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
   // glow around a thin white core) that thins and fades. A short spark cone flashes at the muzzle.
   // A full-strength shot adds two coils of discharge twisting along the wake and a shock ring.
   slug: {
+    visible: (f, v) => segmentNearView(v, f.x, f.y, f.x2, f.y2, SLUG_REACH.base + SLUG_REACH.perWidth * f.width),
     paint(ctx, f, k, palette) {
       const dx = f.x2 - f.x;
       const dy = f.y2 - f.y;
@@ -94,22 +121,13 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
       const glow = palette.damageType('kinetic');
       const hot = palette.ace;
       const w = f.width;
-      const stroke = (x1: number, y1: number, x2: number, y2: number, width: number, style: string, alpha: number) => {
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = style;
-        ctx.lineWidth = width;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      };
       ctx.lineCap = 'round';
 
       // The wake.
       ctx.globalCompositeOperation = 'lighter';
-      stroke(f.x, f.y, hx, hy, w * (0.45 + 0.55 * fade), glow, 0.32 * fade);
+      strokeLine(ctx, f.x, f.y, hx, hy, w * (0.45 + 0.55 * fade), glow, 0.32 * fade);
       ctx.globalCompositeOperation = 'source-over';
-      stroke(f.x, f.y, hx, hy, Math.max(1, w * 0.2 * fade), hot, fade);
+      strokeLine(ctx, f.x, f.y, hx, hy, Math.max(1, w * 0.2 * fade), hot, fade);
 
       if (f.full) {
         // Two coils of discharge twisting along the wake, turning as they fade.
@@ -118,7 +136,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
         ctx.lineWidth = Math.max(1, w * 0.12);
         ctx.strokeStyle = hot;
         ctx.globalAlpha = 0.85 * fade;
-        for (const phase of [0, Math.PI]) {
+        for (const phase of COIL_PHASES) {
           ctx.beginPath();
           for (let d = 0; d <= reach; d += COIL.step) {
             const o = amp * Math.sin((d / COIL.wave) * TAU + phase + f.t * 40);
@@ -141,21 +159,19 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
       if (p < 1) {
         const L = (16 + w * 2.2) * (f.full ? 1.4 : 1);
         ctx.globalCompositeOperation = 'lighter';
-        stroke(hx - ux * L, hy - uy * L, hx, hy, w * (f.full ? 1.2 : 0.9), glow, 0.8);
+        strokeLine(ctx, hx - ux * L, hy - uy * L, hx, hy, w * (f.full ? 1.2 : 0.9), glow, 0.8);
         ctx.globalCompositeOperation = 'source-over';
-        stroke(hx - ux * L * 0.6, hy - uy * L * 0.6, hx, hy, Math.max(2, w * 0.45), hot, 1);
+        strokeLine(ctx, hx - ux * L * 0.6, hy - uy * L * 0.6, hx, hy, Math.max(2, w * 0.45), hot, 1);
       }
 
       // Muzzle sparks: a short forward cone, gone in a tenth of a second.
       const m = 1 - Math.min(1, f.t / 0.1);
       if (m > 0) {
         const ray = (12 + w * 2) * m * (f.full ? 1.5 : 1);
-        for (const spread of [-0.45, -0.2, 0.2, 0.45]) {
-          const c = Math.cos(spread);
-          const sn = Math.sin(spread);
+        for (const [c, sn] of MUZZLE_RAYS) {
           const rx = ux * c - uy * sn;
           const ry = uy * c + ux * sn;
-          stroke(f.x, f.y, f.x + rx * ray, f.y + ry * ray, Math.max(1, w * 0.15), hot, m);
+          strokeLine(ctx, f.x, f.y, f.x + rx * ray, f.y + ry * ray, Math.max(1, w * 0.15), hot, m);
         }
       }
       ctx.lineCap = 'butt';
@@ -164,28 +180,21 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
   // The mega-beam: it snaps open, holds, then thins out. Additive glow layers around a solid
   // colored body and a flickering white-hot core, with a starburst flare at the muzzle.
   heavyBeam: {
+    visible: (f, v) => segmentNearView(v, f.x, f.y, f.x2, f.y2, HEAVY_REACH * f.width),
     paint(ctx, f, k, palette) {
       const open = Math.min(1, k / 0.08);
       const fade = k < 0.3 ? 1 : 1 - (k - 0.3) / 0.7;
       const w = f.width * open * (0.3 + 0.7 * fade);
       const color = palette.tone(f.tone);
       const flicker = 0.8 + 0.2 * Math.sin(f.t * 95);
-      const line = (width: number, style: string, alpha: number) => {
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = style;
-        ctx.lineWidth = width;
-        ctx.beginPath();
-        ctx.moveTo(f.x, f.y);
-        ctx.lineTo(f.x2, f.y2);
-        ctx.stroke();
-      };
       ctx.lineCap = 'round';
       // Soft glow: widening layers, each fainter, added together.
       ctx.globalCompositeOperation = 'lighter';
-      for (const [scale, alpha] of HEAVY_GLOW) line(w * scale, color, alpha * fade);
+      for (const [scale, alpha] of HEAVY_GLOW) strokeLine(ctx, f.x, f.y, f.x2, f.y2, w * scale, color, alpha * fade);
       ctx.globalCompositeOperation = 'source-over';
-      line(w, color, 0.95 * fade);
-      line(w * 0.45 * flicker, palette.ace, fade);
+      strokeLine(ctx, f.x, f.y, f.x2, f.y2, w, color, 0.95 * fade);
+      strokeLine(ctx, f.x, f.y, f.x2, f.y2, w * 0.45 * flicker, palette.ace, fade);
+      ctx.lineCap = 'butt';
 
       // Muzzle flare: a soft halo, tapered rays of uneven length turning slowly, and a hot center.
       const a0 = Math.atan2(f.y2 - f.y, f.x2 - f.x);
@@ -219,12 +228,12 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
       ctx.beginPath();
       ctx.arc(f.x, f.y, r * 0.45 * flicker, 0, TAU);
       ctx.fill();
-      ctx.lineCap = 'butt';
     },
   },
   // A blade trail: the arc sweeps open behind the blade, then glows and fades. A soft fan marks
   // the cut; additive glow around a white core keeps it reading as a beam blade.
   slash: {
+    visible: (f, v) => nearView(v, f.x, f.y, f.r * 1.3),
     paint(ctx, f, k, palette) {
       const sweep = Math.min(1, k / 0.28);
       const fade = k < 0.28 ? 1 : 1 - (k - 0.28) / 0.72;
@@ -248,21 +257,13 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
       ctx.stroke();
       // The blade trail, sized to the reach: additive glow around a solid body and a white core.
       ctx.lineCap = 'round';
-      const arc = (width: number, style: string, alpha: number) => {
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = style;
-        ctx.lineWidth = width;
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, r, a0, a1);
-        ctx.stroke();
-      };
       const w = f.r * (0.4 + 0.6 * fade);
       ctx.globalCompositeOperation = 'lighter';
-      arc(w * 0.36, color, 0.14 * fade);
-      arc(w * 0.22, color, 0.28 * fade);
+      strokeArc(ctx, f.x, f.y, r, a0, a1, w * 0.36, color, 0.14 * fade);
+      strokeArc(ctx, f.x, f.y, r, a0, a1, w * 0.22, color, 0.28 * fade);
       ctx.globalCompositeOperation = 'source-over';
-      arc(w * 0.1 + 1, color, 0.92 * fade);
-      arc(w * 0.04 + 0.8, palette.ace, fade);
+      strokeArc(ctx, f.x, f.y, r, a0, a1, w * 0.1 + 1, color, 0.92 * fade);
+      strokeArc(ctx, f.x, f.y, r, a0, a1, w * 0.04 + 0.8, palette.ace, fade);
       if (sweep < 1) {
         ctx.globalAlpha = 1;
         ctx.fillStyle = palette.ace;
@@ -274,6 +275,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
     },
   },
   emp: {
+    visible: (f, v) => nearView(v, f.x, f.y, f.r + 2),
     paint(ctx, f, k, palette) {
       ctx.globalAlpha = 1 - k;
       ctx.strokeStyle = palette.emp;
@@ -284,6 +286,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
     },
   },
   pulse: {
+    visible: (f, v) => nearView(v, f.x, f.y, f.r + 2),
     paint(ctx, f, k, palette) {
       ctx.globalAlpha = 1 - k;
       ctx.strokeStyle = palette.tone(f.tone);
@@ -294,6 +297,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
     },
   },
   ghost: {
+    visible: (f, v) => nearView(v, f.x, f.y, 9),
     paint(ctx, f, k, palette) {
       ctx.globalAlpha = 0.5 * (1 - k);
       ctx.strokeStyle = palette.ace;
@@ -303,6 +307,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
   },
   // A big blast's first instant: a bright core inside a dark ring, readable on light and dark ground.
   flare: {
+    visible: (f, v) => nearView(v, f.x, f.y, f.r * 1.3 + 6),
     paint(ctx, f, k, palette) {
       const r = f.r * (0.7 + 0.6 * k);
       ctx.globalAlpha = 0.9 * (1 - k);
@@ -322,6 +327,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
   },
   // Smoke after a big blast: three muted puffs that swell, drift up and thin out.
   smoke: {
+    visible: (f, v) => nearView(v, f.x, f.y, f.r * 1.25 + 18),
     paint(ctx, f, k, palette) {
       ctx.fillStyle = palette.muted;
       for (let i = 0; i < 3; i++) {
@@ -334,13 +340,17 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
       }
     },
   },
-  // A short word that pops in large, settles, rises a little and fades.
+  // A short word that pops in large, settles, rises a little and fades. It sits on its point (the
+  // alphabetic baseline), so it grows and rises upward, clear of the unit under it. Its width
+  // depends on the language, and there are only a few at a time: always drawn.
   callout: {
+    visible: () => true,
     paint(ctx, f, k, palette) {
       const pop = k < 0.12 ? 1.5 - (k / 0.12) * 0.5 : 1;
       ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
       ctx.font = `700 ${Math.round(f.size * pop)}px ${palette.fontDisplay}`;
       ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
       ctx.lineWidth = 4;
       ctx.strokeStyle = palette.field;
       const y = f.y - 14 * k;
@@ -354,6 +364,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
   // One of the ace's hits that defenses changed: a burst (critical) or ring (resisted, shielded)
   // over the first moments, and, at most once in a while per unit, a short label rising off it.
   hitMarker: {
+    visible: (f, v) => nearView(v, f.x, f.y, HIT_MARKER_REACH),
     paint(ctx, f, k, palette) {
       const critical = f.result === 'critical' || f.result === 'exposed';
       const color =
@@ -384,6 +395,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
         ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
         ctx.font = `700 ${critical ? 13 : 11}px ${palette.fontDisplay}`;
         ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
         ctx.lineWidth = 3;
         ctx.strokeStyle = palette.field;
         ctx.strokeText(text, f.x, y);

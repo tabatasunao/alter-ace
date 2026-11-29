@@ -37,6 +37,22 @@ export function recolorTone(palette: Palette, from: Tone, to: Tone): Palette {
   return { ...palette, tone: (t) => palette.tone(swap(t)), dim: (t) => palette.dim(swap(t)), aura: (t) => palette.aura(swap(t)) };
 }
 
+/**
+ * withAlpha results kept per color and opacity, for layers that draw the same few shades every
+ * frame. Use only with a small set of opacities (round continuous ones first).
+ */
+export class AlphaCache {
+  private readonly byColor = new Map<string, Map<number, string>>();
+
+  get(color: string, alpha: number): string {
+    let shades = this.byColor.get(color);
+    if (!shades) this.byColor.set(color, (shades = new Map()));
+    let c = shades.get(alpha);
+    if (c === undefined) shades.set(alpha, (c = withAlpha(color, alpha)));
+    return c;
+  }
+}
+
 export function withAlpha(hex: string, alpha: number): string {
   let h = hex.replace('#', '');
   if (h.length === 3) h = h.split('').map((c) => c + c).join('');
@@ -46,7 +62,15 @@ export function withAlpha(hex: string, alpha: number): string {
 
 export function readPalette(root: Element = document.documentElement): Palette {
   const styles = getComputedStyle(root);
-  const token = (name: string) => styles.getPropertyValue(name).trim() || '#ffffff';
+  return paletteFromTokens((name) => styles.getPropertyValue(name).trim());
+}
+
+/**
+ * The palette from a CSS custom property lookup (`--field` → its value, or '' when unset). Missing
+ * colors fall back to white, a missing damage type color to the accent.
+ */
+export function paletteFromTokens(lookup: (name: string) => string): Palette {
+  const token = (name: string) => lookup(name) || '#ffffff';
   const base = {
     field: token('--field'),
     grid: token('--grid'),
@@ -82,14 +106,14 @@ export function readPalette(root: Element = document.documentElement): Palette {
     aceShot: withAlpha(base.accent, 0.95),
     ring: withAlpha(base.accent, 0.24),
     aimLine: withAlpha(base.accent, 0.2),
-    fontDisplay: styles.getPropertyValue('--font-display').trim() || 'monospace',
+    fontDisplay: lookup('--font-display') || 'monospace',
     tone: (t) => tones[t],
     dim: (t) => dims[t],
     aura: (t) => auras[t],
     damageType: (id) => {
       if (!id) return base.accent;
       let c = typeColors.get(id);
-      if (!c) typeColors.set(id, (c = styles.getPropertyValue(`--${id}`).trim() || base.accent));
+      if (!c) typeColors.set(id, (c = lookup(`--${id}`) || base.accent));
       return c;
     },
   };

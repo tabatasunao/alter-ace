@@ -96,7 +96,7 @@ Weapons do not fire during a Beam Saber lunge or a dash.
 
 | Element | Contents |
 | --- | --- |
-| Language | Top right: English, 日本語, 简体中文, 한국어, each in its own script. Switches all game text at once and is saved in the browser. Until a language is picked, the browser's language is used if it is one of these, otherwise English |
+| Language | Top right: English, 日本語, 简体中文, 한국어, each in its own script. Switches all game text at once and is saved in the browser. Until a language is picked, the browser's language is used if it is one of these, otherwise English. Any Chinese variant, Traditional (zh-TW, zh-HK, zh-Hant) included, gets Simplified Chinese |
 | Sound | Top right, after the languages: the sound controls ([Sound controls](#sound-controls)) |
 | Frame | The ALTER's name (up to 16 characters; empty falls back to ALTER), and 25 points to spend over speed, HP, reload, fire rate and dash, up to 10 on each: − and + on each stat, or a click on its segments (a click on the top filled segment takes that point back). Presets (Swift, Quickdraw, Vanguard) fill in a whole build. Unspent points show in the launch bar ([weapons.md](weapons.md#frames)) |
 | Aim mode | One of six ([weapons.md](weapons.md#aim-modes)). Can be changed during battle |
