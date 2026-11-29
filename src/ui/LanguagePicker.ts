@@ -1,4 +1,5 @@
 import { LOCALES, type Locale } from '../i18n';
+import { keepFocus } from './dom';
 
 /**
  * The language picker at the top right of the hangar: every language by its own name, so anyone
@@ -15,9 +16,12 @@ export class LanguagePicker {
     });
   }
 
+  /** Redraws the buttons, keeping keyboard focus on the language it was on. */
   render(current: Locale): void {
-    this.root.innerHTML = LOCALES.map(
-      (l) => `<button type="button" role="radio" lang="${l.tag}" data-locale="${l.id}" aria-checked="${current === l.id}">${l.name}</button>`,
-    ).join('');
+    keepFocus(this.root, () => {
+      this.root.innerHTML = LOCALES.map(
+        (l) => `<button type="button" role="radio" lang="${l.tag}" data-locale="${l.id}" aria-checked="${current === l.id}">${l.name}</button>`,
+      ).join('');
+    });
   }
 }

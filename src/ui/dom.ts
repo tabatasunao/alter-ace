@@ -48,6 +48,43 @@ export function kbdHtml(labels: readonly string[]): string {
   return labels.map((l) => `<kbd>${escapeHtml(l)}</kbd>`).join('');
 }
 
+/**
+ * The data attributes (dataset names) that identify a control across re-renders, in order: the
+ * first set the focused element carries names it.
+ */
+const FOCUS_IDS: readonly (readonly string[])[] = [['stat', 'step'], ['preset'], ['aim'], ['remove'], ['arm'], ['scale'], ['action', 'cell'], ['locale']];
+
+const dataAttr = (name: string, value: string) => `[data-${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${value.replace(/["\\]/g, '\\$&')}"]`;
+
+/**
+ * Where focus goes after a re-render replaced the focused control (from its data attributes): the
+ * same control, then a neighbor for when that one is gone or disabled (a stat's other step button,
+ * the arsenal card of a weapon taken off a hardpoint). Empty when the control has no known identity.
+ */
+export function focusSelectors(data: Readonly<Record<string, string | undefined>>): string[] {
+  const id = FOCUS_IDS.find((names) => names.every((n) => data[n] !== undefined));
+  if (!id) return [];
+  const out = [id.map((n) => dataAttr(n, data[n]!)).join('')];
+  if (id[0] === 'stat') out.push(dataAttr('stat', data.stat!) + dataAttr('step', data.step === '1' ? '-1' : '1'));
+  if (id[0] === 'remove') out.push(dataAttr('arm', data.remove!));
+  return out;
+}
+
+/**
+ * Runs `render` (which may replace `root`'s markup) and, if that removed the focused control inside
+ * `root`, focuses its replacement (`focusSelectors`), so keyboard focus does not fall to the page.
+ */
+export function keepFocus(root: HTMLElement, render: () => void): void {
+  const active = document.activeElement;
+  const selectors = active instanceof HTMLElement && root.contains(active) ? focusSelectors(active.dataset) : [];
+  render();
+  if (selectors.length === 0 || active!.isConnected) return;
+  for (const s of selectors) {
+    const el = root.querySelector<HTMLElement>(s);
+    if (el && !el.matches(':disabled')) return el.focus({ preventScroll: true });
+  }
+}
+
 /** The full-screen error box (boot failure, or a game that keeps failing): `title`, then the error's message. */
 export function showFatalError(title: string, err: unknown): void {
   const box = document.createElement('div');

@@ -9,6 +9,7 @@ import { unitShape } from '../src/render/painters/unitPainters';
 import { ALLY, ENEMY } from '../src/sim/entities';
 import { addSoldier } from './helpers';
 import { offersSortieAgain } from '../src/game/sortie';
+import { focusSelectors } from '../src/ui/dom';
 
 describe('UI text and rules', () => {
   const catalog = loadTestCatalog();
@@ -96,5 +97,18 @@ describe('UI text and rules', () => {
     expect(tm(defeatTip({ world, key }))).toMatch(/^Dash \(<dash>\)/);
     world.stats.dodges = 1;
     expect(tm(defeatTip({ world, key }))).toMatch(/armor/);
+  });
+});
+
+describe('focus after a re-render', () => {
+  it('finds the same control again, then a neighbor that is still there', () => {
+    expect(focusSelectors({ stat: 'speed', step: '1' })).toEqual(['[data-stat="speed"][data-step="1"]', '[data-stat="speed"][data-step="-1"]']);
+    expect(focusSelectors({ stat: 'hp', step: '-1' })[1]).toBe('[data-stat="hp"][data-step="1"]');
+    expect(focusSelectors({ remove: 'rail' })).toEqual(['[data-remove="rail"]', '[data-arm="rail"]']);
+    expect(focusSelectors({ preset: 'Heavy "Assault"' })).toEqual(['[data-preset="Heavy \\"Assault\\""]']);
+    expect(focusSelectors({ action: 'slot:1', cell: '1', index: '0' })).toEqual(['[data-action="slot:1"][data-cell="1"]']);
+    expect(focusSelectors({ aim: 'nearest' })).toEqual(['[data-aim="nearest"]']);
+    expect(focusSelectors({ locale: 'ja' })).toEqual(['[data-locale="ja"]']);
+    expect(focusSelectors({})).toEqual([]);
   });
 });
