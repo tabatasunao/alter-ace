@@ -1,4 +1,5 @@
 import { clamp } from '../core/math';
+import { ACTIONS_AFTER_SLOTS, ACTIONS_BEFORE_SLOTS } from '../data/actions';
 import { LOCALES, t, type Locale } from '../i18n';
 import type { JsonStore } from './jsonStore';
 /** A rebindable action: movement, the ace's commands, a hardpoint (`slot:1`…), pause and zoom. */
@@ -52,21 +53,7 @@ export const KEYS_PER_ACTION = 2;
 
 /** Every rebindable action for a loadout of `slotCount` hardpoints, in the order the options list them. */
 export function actionList(slotCount: number): ActionId[] {
-  return [
-    'up',
-    'down',
-    'left',
-    'right',
-    'dash',
-    'release',
-    ...Array.from({ length: slotCount }, (_, i) => slotAction(i)),
-    'aimPrev',
-    'aimNext',
-    'reload',
-    'pause',
-    'zoomIn',
-    'zoomOut',
-  ];
+  return [...ACTIONS_BEFORE_SLOTS, ...Array.from({ length: slotCount }, (_, i) => slotAction(i)), ...ACTIONS_AFTER_SLOTS];
 }
 
 /** The default keys for `slotCount` hardpoints. */

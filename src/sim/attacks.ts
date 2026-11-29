@@ -17,8 +17,11 @@ export interface Attacker {
   readonly team: Team;
 }
 
-/** Largest unit radius a line query must reach (the biggest class is about 20 across). */
-const MAX_UNIT_RADIUS = 12;
+/**
+ * Largest unit radius a grid query must reach beyond its hit distance: the ace is 22 across and the
+ * biggest class 19 (tests/combat.test.ts checks the data stays within it).
+ */
+export const MAX_UNIT_RADIUS = 12;
 
 export interface ArcSpec {
   /** Reach from the attacker. */
@@ -125,11 +128,16 @@ export function lineStrike(world: World, a: Attacker, angle: number, s: LineSpec
   if (P?.alive && P.team !== a.team) {
     const d = segmentDistance(P.x, P.y, a.x, a.y, x2, y2);
     if (s.width >= beam.minWidth && d < beam.range) kick(world, beam, 1 - d / beam.range);
-    // A line that misses the ace by a little is a near miss.
-    const edge = d - s.width / 2 - P.size / 2;
+    // A line that misses the ace by a little is a near miss (measured like the hit: `width` each side).
+    const edge = d - s.width - P.size / 2;
     if (edge > 0) noteGraze(world, P, edge, 'line');
   }
   return hits;
+}
+
+/** `angle` turned by a random amount within ±`spread` radians: a shot's scatter. */
+export function spreadAngle(world: World, angle: number, spread: number): number {
+  return angle + (world.random.next() - 0.5) * 2 * spread;
 }
 
 /** Angle offset of shot `i` of `n` spread evenly across `fan` radians (0 for a single shot). */
@@ -175,6 +183,7 @@ export function launchShot(world: World, team: Team, x: number, y: number, angle
     target: s.target ?? null,
     maxSpeed: s.maxSpeed ?? s.speed,
     knock: s.knock ?? null,
+    touchedAce: false,
     src: hit.src,
     wid: hit.wid,
     dtype: hit.dtype,

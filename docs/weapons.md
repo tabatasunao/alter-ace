@@ -52,7 +52,7 @@ The longest reach: 1000, beyond the 800 at which hunters target the ace. While i
 
 ### Beam Saber
 
-When a target is within 165, the ace lunges at it and slashes every enemy within 150 in a 126° arc in front (and anything within 45), for 140 damage. Each lunge starts with 0.12 s of invulnerability. A slash that connects lands with a brief hit-stop. During a lunge and for 0.3 s after, the camera zooms in to ×1.12. No magazine; never reloads.
+When a target is within 165, the ace lunges at it and slashes every enemy within 150 in a 126° arc in front (and anything within 45), for 125 damage. Each lunge starts with 0.12 s of invulnerability. A dash during a lunge cancels it, with no slash. A slash that connects lands with a brief hit-stop. During a lunge and for 0.3 s after, the camera zooms in to ×1.12. No magazine; never reloads.
 
 **Clash:** saber meets saber. If the ace's slash catches an enemy mid-swing with its own saber (a Duelist's lunge), or an enemy saber slash reaches the ace while the Beam Saber is the active weapon, neither cuts. The ace bounces away at 420 and its lunge ends; the enemy is knocked back the other way at 520, losing its lunge. A CLASH callout and a hit-stop mark it.
 

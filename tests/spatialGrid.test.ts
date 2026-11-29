@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { segmentDistance } from '../src/core/math';
 import { SeededRandom } from '../src/core/random';
 import { ALLY, ENEMY, type Unit } from '../src/sim/entities';
+import { SeparationSystem } from '../src/sim/systems/SeparationSystem';
 import { World } from '../src/sim/World';
 import { loadTestCatalog } from './helpers';
 
@@ -49,6 +50,37 @@ describe('SpatialGrid', () => {
       // Far fewer candidates than the whole field (600 units).
       expect(visits.size).toBeLessThan(200);
     }
+  });
+
+  it('forEachNearbyPair visits every pair within reach once, across cell borders too', () => {
+    const reach = 30;
+    // A dense cluster straddling cell borders.
+    const g = new World(catalog, new SeededRandom(6), 'demo');
+    const cs = catalog.battle.world.cellSize;
+    for (let i = 0; i < 300; i++) g.units.push(g.factory.soldier(trooper, ALLY, cs * 4 + r.range(-60, 60), cs * 4 + r.range(-60, 60)));
+    g.grid.rebuild(g.units);
+    const seen = new Map<string, number>();
+    const key = (a: Unit, b: Unit) => (a.id < b.id ? `${a.id}:${b.id}` : `${b.id}:${a.id}`);
+    g.grid.forEachNearbyPair(reach, (a, b) => seen.set(key(a, b), (seen.get(key(a, b)) ?? 0) + 1));
+    for (const n of seen.values()) expect(n).toBe(1);
+    for (let i = 0; i < g.units.length; i++) {
+      for (let j = i + 1; j < g.units.length; j++) {
+        const a = g.units[i]!;
+        const b = g.units[j]!;
+        if (Math.abs(a.x - b.x) < reach && Math.abs(a.y - b.y) < reach) expect(seen.has(key(a, b))).toBe(true);
+      }
+    }
+  });
+
+  it('separation pushes apart two units overlapping across a cell border', () => {
+    const g = new World(catalog, new SeededRandom(7), 'demo');
+    const cs = catalog.battle.world.cellSize;
+    const a = g.factory.soldier(trooper, ALLY, cs * 3 - 2, 500);
+    const b = g.factory.soldier(trooper, ALLY, cs * 3 + 2, 500);
+    g.units.push(a, b);
+    g.grid.rebuild(g.units);
+    new SeparationSystem().update(g);
+    expect(b.x - a.x).toBeCloseTo(trooper.size + catalog.battle.ai.separationGap);
   });
 
   it('nearestHostile matches a brute-force search', () => {

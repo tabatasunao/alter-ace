@@ -1,5 +1,6 @@
 import type { BulletWeapon } from '../../../data/types';
-import { firePlayerShot, spreadAngle } from '../playerShot';
+import { spreadAngle } from '../../attacks';
+import { firePlayerShot } from '../playerShot';
 import { burstAngle, type WeaponBehavior } from '../WeaponBehavior';
 
 /** ± fraction of speed variation per round in a super release burst. */

@@ -21,15 +21,26 @@ export class StalkSystem implements System {
     if (!P) return;
     const range = world.catalog.battle.balance.aceHuntRange;
     const r2 = range * range;
-    for (const u of world.units) {
-      if (u.kind !== 'soldier' || u.stalking || !u.alive || u.team !== ENEMY || !u.hunter || !u.def.nearAce) continue;
+    const found = this.found;
+    world.grid.eachNear(P.x, P.y, range, (u) => {
+      if (u.kind !== 'soldier' || u.stalking || !u.alive || u.team !== ENEMY || !u.hunter || !u.def.nearAce) return;
       const dx = P.x - u.x;
       const dy = P.y - u.y;
-      if (dx * dx + dy * dy >= r2) continue;
+      if (dx * dx + dy * dy < r2) found.push(u);
+    });
+    if (found.length === 0) return;
+    // Oldest first (deployment order), so rally draws come in a fixed order.
+    if (found.length > 1) found.sort((a, b) => a.id - b.id);
+    for (const u of found) {
+      if (u.stalking) continue; // joined an earlier hunter's pack this step
       u.stalking = true;
       this.rally(world, u);
     }
+    found.length = 0;
   }
+
+  /** Hunters that found the ace this step (reused). */
+  private readonly found: Soldier[] = [];
 
   /** The leader gathers the nearest free teammates within its rally radius into its pack. */
   private rally(world: World, leader: Soldier): void {

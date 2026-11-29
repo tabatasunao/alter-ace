@@ -7,4 +7,11 @@ describe('module import order', () => {
     const { WEAPON_BEHAVIORS } = await import('../src/sim/weapons/registry');
     expect(WEAPON_BEHAVIORS.rail).toBeDefined();
   });
+
+  it('loads a unit weapon behavior that asks about the ace weapons first', async () => {
+    vi.resetModules();
+    await expect(import('../src/sim/ai/weapons/behaviors/saber')).resolves.toBeDefined();
+    const { WEAPON_BEHAVIORS } = await import('../src/sim/weapons/registry');
+    expect(WEAPON_BEHAVIORS.saber.parries).toBe(true);
+  });
 });

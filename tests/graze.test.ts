@@ -56,6 +56,26 @@ describe('Full Arms charge from damage and near misses', () => {
     expect(P.releaseCharge).toBeCloseTo((world.stats.dmgTaken / P.maxHp) * charge.perHpTaken);
   });
 
+  it('treats a fast shot that crosses an invulnerable ace between steps as touched, not a near miss', () => {
+    const { world, P, run } = setup();
+    P.iframes = 10;
+    P.dodgeArmed = false;
+    // 50 a step: its step-end positions sit 25 either side of the ace's center, never on the hull.
+    launchShot(world, ENEMY, P.x - 425, P.y, 0, HIT, { ...SHOT, speed: 3000 });
+    run(1);
+    expect(P.hp).toBe(P.maxHp);
+    expect(P.releaseCharge).toBe(0);
+  });
+
+  it('gives a shot that hits the ace on its last step of life no near-miss charge', () => {
+    const { world, P, charge, run } = setup();
+    // 15 a step from 60 out: inside the graze zone for three steps, then it hits as its life runs out.
+    launchShot(world, ENEMY, P.x - 60, P.y, 0, HIT, { ...SHOT, speed: 900, life: 3.5 / 60 });
+    run(0.5);
+    expect(world.stats.dmgTaken).toBeGreaterThan(0);
+    expect(P.releaseCharge).toBeCloseTo((world.stats.dmgTaken / P.maxHp) * charge.perHpTaken);
+  });
+
   it('counts a line attack that just misses the ace', () => {
     const { world, P, charge } = setup();
     const width = 10;
@@ -63,6 +83,15 @@ describe('Full Arms charge from damage and near misses', () => {
     lineStrike(world, { x: P.x - 300, y: P.y + offset, team: ENEMY }, 0, { range: 900, width, dmg: 50, lineWidth: 6 }, HIT, 'enemy');
     expect(P.hp).toBe(P.maxHp);
     expect(P.releaseCharge).toBeCloseTo(charge.graze.perLine);
+  });
+
+  it('gives a line attack that hits the ace no near-miss charge, even when it hits with its outer width', () => {
+    const { world, P, charge } = setup();
+    const width = 28;
+    const offset = P.size / 2 + width * 0.75; // inside the hit band, outside half the width
+    lineStrike(world, { x: P.x - 300, y: P.y + offset, team: ENEMY }, 0, { range: 900, width, dmg: 50, lineWidth: 22 }, HIT, 'enemy');
+    expect(P.hp).toBeLessThan(P.maxHp);
+    expect(P.releaseCharge).toBeCloseTo((world.stats.dmgTaken / P.maxHp) * charge.perHpTaken);
   });
 
   it('does not charge while Full Arms runs', () => {

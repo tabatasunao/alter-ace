@@ -141,7 +141,8 @@ export type StatusStat = 'speed' | 'fireInterval' | 'damageTaken';
 export interface Status {
   /** Adding a status with the same id replaces it. */
   readonly id: string;
-  remaining: number;
+  /** Seconds left. Without it the status lasts until removed (Full Arms: ReleaseSystem ends it with the run). */
+  remaining?: number;
   readonly mods: Partial<Record<StatusStat, number>>;
   /** Shown as a ring around the ace. */
   readonly ring: boolean;
@@ -238,6 +239,8 @@ export interface FlyingShot extends ProjectileBase {
   readonly maxSpeed: number;
   /** Knocks back an enemy ALTER it hits (Shotgun pellets). */
   readonly knock: Knock | null;
+  /** Set when its path touched the ace (a hit, or passing through it while it cannot be hit): no near miss. */
+  touchedAce: boolean;
 }
 
 /** A lobbed shell that lands at a fixed point after a fixed time. `x`, `y` follow its ground point. */

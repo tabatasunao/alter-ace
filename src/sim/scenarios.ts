@@ -29,8 +29,6 @@ function fitZoom(fit: ZoomFit, viewport: Viewport): number {
   return clamp(basis / fit.reference, fit.min, fit.max);
 }
 
-/** Row offset of group `i` of `groups`, centered on 0. */
-
 /** The AI-vs-AI skirmish shown behind the hangar. */
 export function createDemoWorld(catalog: Catalog, random: Random, viewport: Viewport): World {
   const world = new World(catalog, random, 'demo');

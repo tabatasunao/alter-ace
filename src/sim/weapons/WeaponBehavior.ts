@@ -49,4 +49,6 @@ export interface WeaponBehavior<W extends WeaponDef = WeaponDef> {
   roundsPerShot?(weapon: W): number;
   /** Super release's burst: spray `count` rounds (burstAngle), with or without targets, using no ammo. */
   burst?(ctx: BurstContext<W>): void;
+  /** A blade: while it is the active weapon, an enemy saber slash at the ace clashes instead of cutting (src/sim/clash.ts). */
+  readonly parries?: boolean;
 }

@@ -1,10 +1,11 @@
 import { clamp } from '../../../../core/math';
 import type { SaberUnitWeapon } from '../../../../data/types';
 import { aceChargeDelay } from '../../aceCharges';
-import { arcSlash } from '../../../attacks';
-import { clash, holdsBlade } from '../../../clash';
+import { saberSlash } from '../../../clash';
+import { holdsBlade } from '../../../weapons/capabilities';
 import { armyHit, unitTone, type SightLine, type Soldier, type Unit, type UnitAction } from '../../../entities';
 import type { World } from '../../../World';
+import { advanceMotion } from '../../../motion';
 import { moveUnit } from '../../unitMotion';
 import type { UnitWeaponBehavior } from '../UnitWeaponBehavior';
 
@@ -26,7 +27,7 @@ export const saber: UnitWeaponBehavior<SaberUnitWeapon> = {
       return true;
     }
     const dash = w.dash;
-    if (!dash || u.skillCd > 0 || d > dash.range) return false;
+    if (!dash || u.skillCd > 0 || d > dash.range) return 'notReady';
     // A dash strike at the ace is a charged attack: it needs a turn.
     const delay = aceChargeDelay(world, u, target, dash.windup);
     if (delay === null) return false;
@@ -57,12 +58,8 @@ function lunge(world: World, u: Soldier, w: SaberUnitWeapon, angle: number, dist
   return new Glide(world, u, angle, go, time, true, () => {
     const tone = unitTone(u);
     if (move.trail) world.addFx({ type: 'line', x: x0, y: y0, x2: u.x, y2: u.y, tone, width: u.size * 0.5, t: 0, life: 0.3 });
-    const parry = (t: Unit) => {
-      if (t.kind !== 'player' || !holdsBlade(t)) return false;
-      clash(world, t, u);
-      return true;
-    };
-    arcSlash(world, u, angle, { reach: w.slash, half: w.arcHalfAngle, closeRange: w.closeRange, dmg: move.dmg }, armyHit(u, w), tone, parry);
+    const P = world.player;
+    saberSlash(world, u, angle, w, move.dmg, armyHit(u, w), tone, !!P && holdsBlade(P));
     const r = w.retreat;
     return r ? new Glide(world, u, angle + Math.PI, r.distance, r.time, false) : null;
   });
@@ -76,7 +73,8 @@ function lunge(world: World, u: Soldier, w: SaberUnitWeapon, angle: number, dist
 class Glide implements UnitAction {
   readonly holdsAI = true;
   readonly sightLine = null;
-  private remaining: number;
+  /** Seconds of the move left (advanceMotion runs it down). */
+  remaining: number;
   private readonly vx: number;
   private readonly vy: number;
 
@@ -96,8 +94,7 @@ class Glide implements UnitAction {
 
   step(dt: number): boolean {
     // The last step covers only what is left, so the move ends exactly `distance` away.
-    moveUnit(this.world, this.u, this.vx, this.vy, Math.min(dt, this.remaining));
-    this.remaining -= dt;
+    moveUnit(this.world, this.u, this.vx, this.vy, advanceMotion(this, dt));
     if (this.remaining > 0) return false;
     this.u.vx = this.u.vy = 0;
     const next = this.onArrive?.() ?? null;

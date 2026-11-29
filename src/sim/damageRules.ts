@@ -21,7 +21,7 @@ const tutorialFloor: DamageRule<Player> = (u, amount, _hit, world) => {
   return Math.min(amount, Math.max(0, u.hp - u.maxHp * world.catalog.armies.tutorial.hpFloor));
 };
 
-/** Records a hit on the ace (stats, and it delays regeneration). Runs last. */
+/** Records a hit on the ace (stats, and it delays regeneration). Runs after the rules that scale or cap the damage, so it records what the ace takes. */
 const recordAceHit: DamageRule<Player> = (u, amount, _hit, world) => {
   world.stats.dmgTaken += amount;
   u.lastHit = world.t;

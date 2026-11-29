@@ -8,8 +8,9 @@ import { msg } from '../messages';
  */
 export class PraiseSystem implements System {
   private milestone = 0;
-  /** Recent (battle time, kill count) samples, oldest first from `head`, covering the streak window. */
-  private readonly samples: { t: number; kills: number }[] = [];
+  /** Recent samples (battle time, kill count), oldest first from `head`, covering the streak window. */
+  private readonly times: number[] = [];
+  private readonly kills: number[] = [];
   private head = 0;
   private quietUntil = 0;
 
@@ -27,18 +28,20 @@ export class PraiseSystem implements System {
 
     if (P.release) {
       // The release's own banner counts its kills; the streak starts afresh after it.
-      this.samples.length = 0;
+      this.times.length = this.kills.length = 0;
       this.head = 0;
       return;
     }
     const s = cfg.streak;
-    this.samples.push({ t: world.t, kills });
-    while (this.samples[this.head]!.t < world.t - s.window) this.head++;
+    this.times.push(world.t);
+    this.kills.push(kills);
+    while (this.times[this.head]! < world.t - s.window) this.head++;
     if (this.head > 512) {
-      this.samples.splice(0, this.head);
+      this.times.splice(0, this.head);
+      this.kills.splice(0, this.head);
       this.head = 0;
     }
-    const streak = kills - this.samples[this.head]!.kills;
+    const streak = kills - this.kills[this.head]!;
     if (streak >= s.kills && world.t >= this.quietUntil) {
       this.quietUntil = world.t + s.cooldown;
       world.banner(msg('banner.streak', { n: streak, s: s.window }), 'good', true);
