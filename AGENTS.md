@@ -29,7 +29,7 @@ public/data/          all gameplay numbers (JSON)
 public/audio/         sound effects and music (CC0; sources in public/licenses/AUDIO.md)
 src/
   main.ts             boot: load and validate data, start App, dev hooks
-  app/                App (composition root, screen flow), GameLoop
+  app/                App (composition root, screen flow), SettingsController, Screen, GameLoop
   core/               math, SeededRandom, EventBus, time stepper
   data/               types.ts (data shape), validate.ts, Catalog, load.ts
   sim/                headless battle simulation
@@ -50,7 +50,7 @@ src/
   audio/              sound effects and music (sounds.ts lists them; files in public/audio)
   ui/                 DOM views: hangar, HUD, tutorial objective, key prompt and step count, first-mission title, result, pause, options, sound controls, banner, launch sequence
   input/              keyboard and key map, touch joystick, wheel
-  game/               loadout model and storage, sortie modes, sortie rating, career (bests, medals, firsts), defeat tips, settings
+  game/               loadout model and storage, sortie modes, sortie rating, end-of-sortie snapshot, career (bests, medals, firsts), defeat tips, settings
   style.css           styles and color tokens
 tests/                Vitest tests against the real data files
   helpers.ts          battle(), arena(), addSoldier()

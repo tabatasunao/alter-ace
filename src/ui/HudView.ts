@@ -99,6 +99,11 @@ export class HudView {
     this.root.hidden = true;
   }
 
+  /** The tutorial's layout (no allied force panel; the objective line above the hardpoints). */
+  setTutorial(on: boolean): void {
+    this.root.classList.toggle('tutorial', on);
+  }
+
   /** Builds the hardpoint and aim mode buttons for this battle. */
   build(world: World): void {
     const P = world.player!;
