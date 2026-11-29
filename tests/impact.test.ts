@@ -4,6 +4,7 @@ import type { LanceUnitWeapon } from '../src/data/types';
 import { lance } from '../src/sim/ai/weapons/behaviors/lance';
 import { kick } from '../src/sim/impact';
 import { battlePipeline } from '../src/sim/pipelines';
+import { EffectSystem } from '../src/sim/systems/EffectSystem';
 import { aceHit, addSoldier, ARMY_HIT, arena, battle, loadTestCatalog, run } from './helpers';
 
 const still = { read: () => ({ x: 0, y: 0 }) };
@@ -165,5 +166,20 @@ describe('impact: hit-stop, slow motion, shake and flash', () => {
     world.combat.kill(addSoldier(world, 'commander', ENEMY, P.x + 300, P.y), hitBy('rail'));
     expect(world.impact.freeze).toBe(im.bigKill.freeze);
     expect(world.fx.filter((f) => f.type === 'smoke')).toHaveLength(2); // a staged blast for each big wreck
+  });
+});
+
+describe('effects', () => {
+  it('slows debris by the same amount over a second at any frame rate', () => {
+    const catalog = loadTestCatalog();
+    const speedAfter = (dt: number) => {
+      const world = arena(catalog);
+      world.fx = [{ type: 'debris', x: 0, y: 0, vx: 300, vy: 0, s: 2, tone: 'accent', t: 0, life: 5 }];
+      const effects = new EffectSystem();
+      for (let i = 0; i < Math.round(1 / dt); i++) effects.update(world, dt);
+      return (world.fx[0] as { vx: number }).vx;
+    };
+    expect(speedAfter(1 / 30)).toBeCloseTo(speedAfter(1 / 60), 6);
+    expect(speedAfter(1 / 120)).toBeCloseTo(speedAfter(1 / 60), 6);
   });
 });
