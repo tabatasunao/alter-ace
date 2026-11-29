@@ -8,14 +8,26 @@ import type { Palette } from './palette';
 const REDUCED_MOTION = 0.3;
 /** The options' preview: a shake (CSS pixels) and a flash, fading over this many milliseconds. */
 const PREVIEW = { shake: 12, ms: 450 };
+/** The viewport before the canvas has a layout size. */
+const FALLBACK_VIEWPORT: Viewport = Object.freeze({ width: 1200, height: 800 });
+/** Highest backing-store pixel ratio (sharper costs fill rate on high-density screens). */
+const MAX_PIXEL_RATIO = 2;
 
 /**
  * Draws a World onto the battlefield canvas by running its layers in order.
  * New visuals are new layers; this class doesn't change.
+ *
+ * The canvas size is read only when it changes (a ResizeObserver, and a media query for the pixel
+ * ratio, which changes without a resize when the window moves to another screen or the page is
+ * zoomed), so drawing never forces a layout.
  */
 export class CanvasRenderer {
   private readonly ctx: CanvasRenderingContext2D;
   private dpr = 1;
+  /** Canvas size in CSS pixels, as of the last resize (0 before layout). */
+  private cssWidth = 0;
+  private cssHeight = 0;
+  private view: Viewport = FALLBACK_VIEWPORT;
   private motion = 1;
   private feel = { shake: 1, flash: 1 };
   private previewAt = -Infinity;
@@ -31,6 +43,7 @@ export class CanvasRenderer {
     this.ctx = ctx;
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
+    this.watchPixelRatio();
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     if (reduce) {
       const apply = () => {
@@ -56,9 +69,9 @@ export class CanvasRenderer {
     this.previewAt = performance.now();
   }
 
-  /** Canvas size in CSS pixels (with fallbacks before layout). */
+  /** Canvas size in CSS pixels (with fallbacks before layout), as of the last resize. */
   get viewport(): Viewport {
-    return { width: this.canvas.clientWidth || 1200, height: this.canvas.clientHeight || 800 };
+    return this.view;
   }
 
   get pixelRatio(): number {
@@ -66,15 +79,32 @@ export class CanvasRenderer {
   }
 
   private resize(): void {
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.canvas.width = Math.max(1, Math.round(this.canvas.clientWidth * this.dpr));
-    this.canvas.height = Math.max(1, Math.round(this.canvas.clientHeight * this.dpr));
+    const { canvas } = this;
+    this.dpr = Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio || 1);
+    this.cssWidth = canvas.clientWidth;
+    this.cssHeight = canvas.clientHeight;
+    this.view = Object.freeze({ width: this.cssWidth || FALLBACK_VIEWPORT.width, height: this.cssHeight || FALLBACK_VIEWPORT.height });
+    canvas.width = Math.max(1, Math.round(this.cssWidth * this.dpr));
+    canvas.height = Math.max(1, Math.round(this.cssHeight * this.dpr));
+  }
+
+  /** Resizes when the device pixel ratio changes; each change arms a query for the new ratio. */
+  private watchPixelRatio(): void {
+    const query = window.matchMedia?.(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    query?.addEventListener?.(
+      'change',
+      () => {
+        this.resize();
+        this.watchPixelRatio();
+      },
+      { once: true },
+    );
   }
 
   render(world: World | null): void {
     const { ctx, dpr, palette } = this;
-    const vw = this.canvas.clientWidth;
-    const vh = this.canvas.clientHeight;
+    const vw = this.cssWidth;
+    const vh = this.cssHeight;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = palette.field;
     ctx.fillRect(0, 0, vw, vh);
