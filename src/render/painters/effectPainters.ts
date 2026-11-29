@@ -1,5 +1,6 @@
 import { TAU } from '../../core/math';
 import type { Effect, EffectType, HitResult } from '../../sim/entities';
+import { nearView, segmentNearView, type ViewBounds } from '../layers';
 import { withAlpha, type Palette } from '../palette';
 import { t, tm } from '../../i18n';
 import { strokeArc, strokeLine } from './paths';
@@ -12,6 +13,8 @@ import { strokeArc, strokeLine } from './paths';
  */
 export interface EffectPainter<E extends Effect = Effect> {
   paint(ctx: CanvasRenderingContext2D, f: E, k: number, palette: Palette): void;
+  /** Whether anything it draws can show inside the view (EffectLayer skips the rest). Err on the large side. */
+  visible(f: E, view: ViewBounds): boolean;
 }
 
 /** Seconds the hit marker's burst or ring plays (its label, if any, lasts longer). */
@@ -20,6 +23,15 @@ const MARKER_TIME = 0.3;
 const HIT_LABELS: Readonly<Record<HitResult, string>> = { critical: 'hit.critical', resisted: 'hit.resisted', shielded: 'hit.shielded', exposed: 'hit.exposed' };
 /** Every translated word drawn on the canvas (hit labels and callouts), for preloading their glyphs. */
 export const CANVAS_TEXT_KEYS: readonly string[] = [...Object.values(HIT_LABELS), 'callout.fullArmsReady', 'callout.dodge', 'callout.clash', 'callout.kills'];
+
+/**
+ * How far past their line or point effects draw, for culling. The slug: its muzzle ring (82) and
+ * sparks, plus its coils and glow per unit of width. The heavy beam: its flare rays, per unit of
+ * width. Hit markers: the burst and the rising label.
+ */
+const SLUG_REACH = { base: 90, perWidth: 3 };
+const HEAVY_REACH = 4.5;
+const HIT_MARKER_REACH = 60;
 
 /** A Railgun slug crosses its whole line in this many seconds (the hit itself is instant). */
 const SLUG_TRAVEL = 0.06;
@@ -43,6 +55,7 @@ type EffectPainterRegistry = { readonly [T in EffectType]: EffectPainter<Extract
 
 export const EFFECT_PAINTERS: EffectPainterRegistry = {
   boom: {
+    visible: (f, v) => nearView(v, f.x, f.y, f.r + 2),
     paint(ctx, f, k, palette) {
       const inv = 1 - k;
       const color = palette.tone(f.tone);
@@ -59,6 +72,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
     },
   },
   debris: {
+    visible: (f, v) => nearView(v, f.x, f.y, f.s),
     paint(ctx, f, k, palette) {
       ctx.globalAlpha = 1 - k;
       ctx.fillStyle = palette.tone(f.tone);
@@ -66,6 +80,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
     },
   },
   spark: {
+    visible: (f, v) => nearView(v, f.x, f.y, 3),
     paint(ctx, f, k, palette) {
       ctx.globalAlpha = 1 - k;
       ctx.fillStyle = palette.tone(f.tone);
@@ -73,6 +88,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
     },
   },
   line: {
+    visible: (f, v) => segmentNearView(v, f.x, f.y, f.x2, f.y2, f.width),
     paint(ctx, f, k, palette) {
       const inv = 1 - k;
       ctx.globalAlpha = inv;
@@ -88,6 +104,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
   // glow around a thin white core) that thins and fades. A short spark cone flashes at the muzzle.
   // A full-strength shot adds two coils of discharge twisting along the wake and a shock ring.
   slug: {
+    visible: (f, v) => segmentNearView(v, f.x, f.y, f.x2, f.y2, SLUG_REACH.base + SLUG_REACH.perWidth * f.width),
     paint(ctx, f, k, palette) {
       const dx = f.x2 - f.x;
       const dy = f.y2 - f.y;
@@ -160,6 +177,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
   // The mega-beam: it snaps open, holds, then thins out. Additive glow layers around a solid
   // colored body and a flickering white-hot core, with a starburst flare at the muzzle.
   heavyBeam: {
+    visible: (f, v) => segmentNearView(v, f.x, f.y, f.x2, f.y2, HEAVY_REACH * f.width),
     paint(ctx, f, k, palette) {
       const open = Math.min(1, k / 0.08);
       const fade = k < 0.3 ? 1 : 1 - (k - 0.3) / 0.7;
@@ -212,6 +230,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
   // A blade trail: the arc sweeps open behind the blade, then glows and fades. A soft fan marks
   // the cut; additive glow around a white core keeps it reading as a beam blade.
   slash: {
+    visible: (f, v) => nearView(v, f.x, f.y, f.r * 1.3),
     paint(ctx, f, k, palette) {
       const sweep = Math.min(1, k / 0.28);
       const fade = k < 0.28 ? 1 : 1 - (k - 0.28) / 0.72;
@@ -253,6 +272,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
     },
   },
   emp: {
+    visible: (f, v) => nearView(v, f.x, f.y, f.r + 2),
     paint(ctx, f, k, palette) {
       ctx.globalAlpha = 1 - k;
       ctx.strokeStyle = palette.emp;
@@ -263,6 +283,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
     },
   },
   pulse: {
+    visible: (f, v) => nearView(v, f.x, f.y, f.r + 2),
     paint(ctx, f, k, palette) {
       ctx.globalAlpha = 1 - k;
       ctx.strokeStyle = palette.tone(f.tone);
@@ -273,6 +294,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
     },
   },
   ghost: {
+    visible: (f, v) => nearView(v, f.x, f.y, 9),
     paint(ctx, f, k, palette) {
       ctx.globalAlpha = 0.5 * (1 - k);
       ctx.strokeStyle = palette.ace;
@@ -282,6 +304,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
   },
   // A big blast's first instant: a bright core inside a dark ring, readable on light and dark ground.
   flare: {
+    visible: (f, v) => nearView(v, f.x, f.y, f.r * 1.3 + 6),
     paint(ctx, f, k, palette) {
       const r = f.r * (0.7 + 0.6 * k);
       ctx.globalAlpha = 0.9 * (1 - k);
@@ -301,6 +324,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
   },
   // Smoke after a big blast: three muted puffs that swell, drift up and thin out.
   smoke: {
+    visible: (f, v) => nearView(v, f.x, f.y, f.r * 1.25 + 18),
     paint(ctx, f, k, palette) {
       ctx.fillStyle = palette.muted;
       for (let i = 0; i < 3; i++) {
@@ -314,8 +338,10 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
     },
   },
   // A short word that pops in large, settles, rises a little and fades. It sits on its point (the
-  // alphabetic baseline), so it grows and rises upward, clear of the unit under it.
+  // alphabetic baseline), so it grows and rises upward, clear of the unit under it. Its width
+  // depends on the language, and there are only a few at a time: always drawn.
   callout: {
+    visible: () => true,
     paint(ctx, f, k, palette) {
       const pop = k < 0.12 ? 1.5 - (k / 0.12) * 0.5 : 1;
       ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
@@ -335,6 +361,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
   // One of the ace's hits that defenses changed: a burst (critical) or ring (resisted, shielded)
   // over the first moments, and, at most once in a while per unit, a short label rising off it.
   hitMarker: {
+    visible: (f, v) => nearView(v, f.x, f.y, HIT_MARKER_REACH),
     paint(ctx, f, k, palette) {
       const critical = f.result === 'critical' || f.result === 'exposed';
       const color =

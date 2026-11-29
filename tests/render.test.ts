@@ -1,13 +1,21 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ScreenFrame, ViewBounds, WorldFrame } from '../src/render/layers';
+import { EffectLayer } from '../src/render/layers/EffectLayer';
 import { GridLayer } from '../src/render/layers/GridLayer';
+import { GroundLayer } from '../src/render/layers/GroundLayer';
+import { ImpactFlashLayer } from '../src/render/layers/ImpactFlashLayer';
+import { JoystickLayer } from '../src/render/layers/JoystickLayer';
 import { PlayerLayer } from '../src/render/layers/PlayerLayer';
+import { ShotLayer } from '../src/render/layers/ShotLayer';
+import { SightLineLayer } from '../src/render/layers/SightLineLayer';
 import { ThreatLayer } from '../src/render/layers/ThreatLayer';
+import { UnitLayer } from '../src/render/layers/UnitLayer';
 import { EFFECT_PAINTERS } from '../src/render/painters/effectPainters';
 import { ENEMY } from '../src/sim/entities';
 import { msg } from '../src/sim/messages';
 import type { World } from '../src/sim/World';
-import { addSoldier, arena, battle, loadTestCatalog } from './helpers';
+import { battlePipeline } from '../src/sim/pipelines';
+import { addSoldier, arena, battle, loadTestCatalog, run } from './helpers';
 import { DEFAULT_STATE, MockContext, stubDocument, stylePalette } from './mockCanvas';
 
 const catalog = loadTestCatalog();
@@ -103,5 +111,66 @@ describe('ThreatLayer', () => {
       expect(Math.sign(ctx.texts[0]!.y - height / 2)).toBe(dir);
       expect(ctx.state()).toEqual(DEFAULT_STATE);
     }
+  });
+});
+
+describe('every layer on a busy battle frame', () => {
+  it('draws without throwing, with finite numbers, leaves the drawing state at its defaults, and changes nothing in the World', () => {
+    const world = battle(catalog, 2);
+    run(world, battlePipeline({ read: () => ({ x: 0.4, y: -0.2 }) }), 12);
+    const P = world.player!;
+    // Exercise the hurt, release and lunge-free states as well.
+    P.hurtT = 0.1;
+    P.hurtK = 1;
+    world.impact.hurt = 0.5;
+    world.impact.flash = 0.4;
+    world.impact.flashPeak = 0.8;
+    const before = JSON.stringify({ t: world.t, fx: world.fx.length, shots: world.shots.length, units: world.units.map((u) => [u.x, u.y, u.hp]) });
+    const ctx = new MockContext();
+    const worldLayers = [new GridLayer(), new GroundLayer(), new UnitLayer(), new SightLineLayer(), new ShotLayer(), new EffectLayer(), new PlayerLayer()];
+    const screenLayers = [new ImpactFlashLayer(), new ThreatLayer(), new JoystickLayer({ active: true, ox: 100, oy: 600, x: 0.5, y: -0.5 })];
+    for (let i = 0; i < 2; i++) {
+      for (const layer of worldLayers) layer.draw(frameOf(ctx, world));
+      for (const layer of screenLayers) layer.draw({ ctx: ctx.asContext, world, palette, view: viewOf(world), width: 1280, height: 720, flash: 1, previewFlash: 0 });
+    }
+    expect(ctx.drawCalls).toBeGreaterThan(100);
+    expect(ctx.nonFinite).toBe(0);
+    expect(ctx.state()).toEqual(DEFAULT_STATE);
+    expect(JSON.stringify({ t: world.t, fx: world.fx.length, shots: world.shots.length, units: world.units.map((u) => [u.x, u.y, u.hp]) })).toBe(before);
+  });
+});
+
+describe('off-screen culling', () => {
+  it('skips effects, aura rings and sight lines outside the view, and keeps those that reach into it', () => {
+    const world = arena(catalog);
+    const v = viewOf(world);
+    const far = v.x1 + 2000;
+    world.fx = [
+      { type: 'boom', x: far, y: v.y0, t: 0.1, life: 0.5, r: 40, tone: 'enemy' },
+      { type: 'smoke', x: far, y: v.y1, t: 0.1, life: 1, r: 50 },
+      { type: 'line', x: far, y: v.y0, x2: far + 100, y2: v.y1, t: 0.1, life: 0.3, tone: 'ally', width: 4 },
+    ];
+    const ctx = new MockContext();
+    new EffectLayer().draw(frameOf(ctx, world));
+    expect(ctx.drawCalls).toBe(0);
+
+    // A beam fired from off-screen across the view, and a blast just outside whose ring reaches in.
+    world.fx = [
+      { type: 'heavyBeam', x: v.x0 - 500, y: (v.y0 + v.y1) / 2, x2: v.x1 + 500, y2: (v.y0 + v.y1) / 2, t: 0.1, life: 0.6, tone: 'enemy', width: 28 },
+      { type: 'boom', x: v.x1 + 30, y: (v.y0 + v.y1) / 2, t: 0.1, life: 0.5, r: 40, tone: 'enemy' },
+    ];
+    new EffectLayer().draw(frameOf(ctx, world));
+    expect(ctx.calls.get('stroke') ?? 0).toBeGreaterThanOrEqual(8);
+    expect(ctx.calls.get('arc') ?? 0).toBeGreaterThanOrEqual(1);
+
+    const commander = addSoldier(world, 'commander', ENEMY, far, v.y0);
+    expect(commander.def.aura).toBeTruthy();
+    ctx.resetCounts();
+    new GroundLayer().draw(frameOf(ctx, world));
+    expect(ctx.drawCalls).toBe(0);
+    commander.x = v.x1 + commander.def.aura!.radius - 10;
+    new GroundLayer().draw(frameOf(ctx, world));
+    expect(ctx.drawCalls).toBe(1);
+    expect(ctx.state()).toEqual(DEFAULT_STATE);
   });
 });

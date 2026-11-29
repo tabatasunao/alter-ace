@@ -37,6 +37,22 @@ export function recolorTone(palette: Palette, from: Tone, to: Tone): Palette {
   return { ...palette, tone: (t) => palette.tone(swap(t)), dim: (t) => palette.dim(swap(t)), aura: (t) => palette.aura(swap(t)) };
 }
 
+/**
+ * withAlpha results kept per color and opacity, for layers that draw the same few shades every
+ * frame. Use only with a small set of opacities (round continuous ones first).
+ */
+export class AlphaCache {
+  private readonly byColor = new Map<string, Map<number, string>>();
+
+  get(color: string, alpha: number): string {
+    let shades = this.byColor.get(color);
+    if (!shades) this.byColor.set(color, (shades = new Map()));
+    let c = shades.get(alpha);
+    if (c === undefined) shades.set(alpha, (c = withAlpha(color, alpha)));
+    return c;
+  }
+}
+
 export function withAlpha(hex: string, alpha: number): string {
   let h = hex.replace('#', '');
   if (h.length === 3) h = h.split('').map((c) => c + c).join('');
