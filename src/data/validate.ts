@@ -1,3 +1,4 @@
+import { ACTION_IDS } from './actions';
 import { FRAME_STATS } from './types';
 import type { GameData } from './types';
 
@@ -11,14 +12,14 @@ function duplicates(ids: readonly string[]): string[] {
   return [...dupes];
 }
 
+/** What a tutorial stage's `keys` may name: the rebindable actions (src/data/actions.ts), and `slots` for every hardpoint. */
+const TUTORIAL_KEYS = new Set([...ACTION_IDS, 'slots']);
+
 /**
  * Cross-file sanity checks on the raw data. Returns human-readable problems (empty = valid).
  * That every behavior/effect/strategy/shape name has an implementation is checked
  * separately, against the registries (see src/sim/registryCheck.ts).
  */
-/** What a tutorial stage's `keys` may name: the rebindable actions (src/game/settings.ts), and `slots` for every hardpoint. */
-const TUTORIAL_KEYS = new Set(['up', 'down', 'left', 'right', 'dash', 'release', 'aimPrev', 'aimNext', 'reload', 'pause', 'zoomIn', 'zoomOut', 'slots']);
-
 export function validateGameData(d: GameData): string[] {
   const errors: string[] = [];
   const check = (ok: boolean, message: string) => {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { ACTION_IDS } from '../src/data/actions';
 import { buildCatalog } from '../src/data/load';
+import { actionList, slotIndex } from '../src/game/settings';
 import type { GameData } from '../src/data/types';
 import { validateGameData } from '../src/data/validate';
 import { findMissingPainters } from '../src/render/registryCheck';
@@ -90,6 +92,16 @@ describe('game data', () => {
     expect(errors).toContain('units.beamTrooper.aceHitMul must be > 0');
     expect(errors).toContain('unitWeapons.beamLance: need charge > 0 and 0 <= lock < charge');
     expect(errors).toContain('unitWeapons.assaultRifle.damageType: unknown damage type "sonic"');
+  });
+
+  it('lets tutorial stages name every rebindable action and nothing else', () => {
+    const raw = structuredClone(readRawData()) as unknown as GameData;
+    const stage = raw.armies.tutorial.stages.find((s) => s.keys.length > 0)!;
+    stage.keys = [...ACTION_IDS, 'slots'];
+    expect(validateGameData(raw)).toEqual([]);
+    expect(actionList(2).filter((a) => slotIndex(a) < 0)).toEqual([...ACTION_IDS]);
+    stage.keys = ['jump'];
+    expect(validateGameData(raw)).toContain(`armies.tutorial.${stage.id}.keys: each must be an action id or "slots"`);
   });
 
   it('reports a unit weapon whose behavior has no implementation', () => {

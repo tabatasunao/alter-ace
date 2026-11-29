@@ -4,7 +4,7 @@ The rules the simulation runs. Values quoted are the current data; [reference.md
 
 ## Simulation step
 
-The battle is a headless simulation (`src/sim`), stepped once per animation frame with `dt` capped at 0.05 s. Each step runs 23 systems in a fixed order: grid rebuild, separation, army centers, auras, heal pulses, shields, ace statuses, Full Arms, ace movement, ace weapons, stalking, unit AI, unit actions, projectiles, effects, impact, clock, reinforcements, alerts, praise, victory, cleanup, camera ([architecture.md](architecture.md#battle-pipeline)). During hit-stop only effects, impact and camera run; during slow motion every system gets a scaled `dt` ([Impact](#impact)). Rendering and the HUD read the world and never change it.
+The battle is a headless simulation (`src/sim`), stepped once per animation frame with `dt` capped at 0.05 s. Each step runs 25 systems in a fixed order: grid rebuild, separation, army centers, auras, heal pulses, shields, ace statuses, Full Arms, ace movement, ace weapons, stalking, unit timers, unit AI, unit actions, projectiles, near misses, effects, impact, clock, reinforcements, alerts, praise, victory, cleanup, camera ([architecture.md](architecture.md#battle-pipeline)). During hit-stop only effects, impact and camera run; during slow motion every system gets a scaled `dt` ([Impact](#impact)). Rendering and the HUD read the world and never change it.
 
 ## Damage
 
@@ -201,7 +201,7 @@ rounds at once. `openingBurst` is 7.5 s. `roundsPerShot` is the pellet count for
 
 **Clash:** saber meets saber. It happens when the ace's slash reaches an enemy whose saber lunge is in progress, or when an enemy's saber slash reaches the ace while the ace's active weapon is a saber. Neither cuts the other (the rest of each slash still hits other units). The ace's lunge ends and its velocity is set to `clash.acePush` (420) away from the enemy; the enemy is knocked back at `clash.unitPush` (520) the other way over `clash.pushTime` (0.25 s). The `impact.clash` hit-stop marks it.
 
-**Knockback:** a knocked-back unit slides along its push, slowing linearly to a stop over the push time. The knockback replaces the unit's current action (a lance charge or lunge is lost) and holds its AI until it ends. The Breach Cannon's blast and a clash knock units back.
+**Knockback:** a knocked-back unit slides along its push, slowing linearly to a stop over the push time. The knockback replaces the unit's current action (a lance charge or lunge is lost) and holds its AI until it ends. Shotgun pellets ([Knockback on hit](#firing)) and a clash knock units back.
 
 ## AI
 
