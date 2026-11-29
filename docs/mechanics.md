@@ -110,6 +110,7 @@ Shift moves the ace 240 units in 0.16 s.
 - **Exit speed:** full top speed in the dash direction (`dashCarry` 1).
 - **Recharge:** the frame's `dashCd` (1.4–3.2 s).
 - **Weapons:** do not fire during a dash.
+- **Saber lunge:** a dash cancels a running Beam Saber lunge; its slash does not happen.
 
 ### Close dodge
 

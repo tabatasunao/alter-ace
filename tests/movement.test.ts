@@ -146,6 +146,25 @@ describe('timed moves', () => {
     expect(moved).toBeCloseTo(110, 6);
   });
 
+  it('a dash cancels a saber lunge: no slash, and the lunge does not resume after the dash', () => {
+    let arrived = 0;
+    let lunge: Rig['P']['lunge'] = null;
+    const moved = moveUntil(
+      1 / 60,
+      (P, world) => {
+        P.lunge = { remaining: 0.11, vx: -1000, vy: 0, onArrive: () => arrived++ };
+        new PlayerCommands(world).dash();
+      },
+      (P) => {
+        lunge ??= P.lunge;
+        return !P.dash;
+      },
+    );
+    expect(lunge).toBeNull();
+    expect(arrived).toBe(0);
+    expect(moved).toBeCloseTo(catalog.battle.player.dashDistance, 6);
+  });
+
   it.each([1 / 60, 1 / 45, 1 / 30])('a dash moves exactly dashDistance (dt %f)', (dt) => {
     const moved = moveUntil(
       dt,
