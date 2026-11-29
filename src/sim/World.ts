@@ -75,6 +75,8 @@ export class World {
   readonly aim = { index: 0, timer: 0 };
   /** Hit-stop, slow motion, screen shake and flash (src/sim/impact.ts). */
   readonly impact: ImpactState = newImpactState();
+  /** Battle time of the last graze spark, so a stream of near misses does not flood the screen (src/sim/graze.ts). */
+  readonly graze = { lastMark: -Infinity };
   /** Turns for charged attacks aimed at the ace (src/sim/ai/aceCharges.ts). */
   readonly aceCharges: AceChargeLedger = { holders: [], lastFireAt: -Infinity };
   /** Average position of each team (index = Team), refreshed every step. */
