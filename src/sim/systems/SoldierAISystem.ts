@@ -21,11 +21,7 @@ export class SoldierAISystem implements System {
   }
 
   private think(world: World, u: Soldier, dt: number): void {
-    if (u.flash > 0) u.flash -= dt;
-    if (u.stagger > 0) u.stagger -= dt;
-    if (u.exposedT > 0) u.exposedT -= dt;
-    if (u.buffT > 0) u.buffT -= dt;
-    if (u.skillCd > 0) u.skillCd -= dt;
+    // A stunned unit holds still and does nothing else while the stun runs down.
     if (u.stunT > 0) {
       u.stunT -= dt;
       u.vx = u.vy = 0;

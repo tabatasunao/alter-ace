@@ -25,6 +25,7 @@ import { SoldierAISystem } from './systems/SoldierAISystem';
 import { StalkSystem } from './systems/StalkSystem';
 import { TutorialSystem } from './systems/TutorialSystem';
 import { UnitActionSystem } from './systems/UnitActionSystem';
+import { UnitTimersSystem } from './systems/UnitTimersSystem';
 import { VictorySystem } from './systems/VictorySystem';
 
 /** Where a battle and the tutorial mission differ: the systems between the battle clock and cleanup. */
@@ -47,6 +48,7 @@ function acePipeline(input: MoveInput, endgame: EndgameSystems): Simulation {
     new PlayerMovementSystem(input),
     new PlayerWeaponSystem(),
     new StalkSystem(),
+    new UnitTimersSystem(),
     new SoldierAISystem(),
     new UnitActionSystem(),
     new ProjectileSystem(),
@@ -85,6 +87,7 @@ export function demoPipeline(): Simulation {
     new AuraSystem(),
     new HealSystem(),
     new ShieldSystem(),
+    new UnitTimersSystem(),
     new SoldierAISystem(),
     new UnitActionSystem(),
     new ProjectileSystem(),
