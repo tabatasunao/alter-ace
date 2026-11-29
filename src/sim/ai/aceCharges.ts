@@ -1,28 +1,46 @@
 import type { Soldier, Unit } from '../entities';
 import type { World } from '../World';
 
-/** Who is charging an attack at the ace, and when the last of those attacks fires. */
+/** A unit holding a turn to charge an attack at the ace, and when that attack is due to fire. */
+export interface AceChargeTurn {
+  readonly unit: Soldier;
+  readonly fireAt: number;
+}
+
+/** Who is charging an attack at the ace, and when the last attack that went off fired. */
 export interface AceChargeLedger {
-  holders: Soldier[];
-  /** Battle time the latest charge at the ace is due to fire. */
-  lastFireAt: number;
+  holders: AceChargeTurn[];
+  /** Battle time of the latest charged attack at the ace that fired. */
+  lastFiredAt: number;
 }
 
 /**
  * Asks for a turn to charge an attack of `chargeTime` at the ace (battle.json → ai.aceCharges).
- * At most `max` units hold a turn at once; a holder that died, was stunned or finished gives it
- * back. Returns the extra charge time that keeps this attack `gap` after the one before it, or
- * null when every turn is taken.
+ * At most `max` units hold a turn at once; a holder that died, was stunned or knocked back, lost
+ * its target or finished gives it back. Returns the extra charge time that keeps this attack `gap`
+ * after the latest one still charging or already fired, or null when every turn is taken. A turn
+ * given back before its attack fired does not hold up later ones.
  */
 export function claimAceCharge(world: World, unit: Soldier, chargeTime: number): number | null {
   const cfg = world.catalog.battle.ai.aceCharges;
   const ledger = world.aceCharges;
-  ledger.holders = ledger.holders.filter((h) => h.alive && h.action?.sightLine?.target.kind === 'player');
-  if (ledger.holders.length >= cfg.max) return null;
-  ledger.holders.push(unit);
+  const live: AceChargeTurn[] = [];
+  let latest = ledger.lastFiredAt;
+  for (const h of ledger.holders) {
+    if (h.unit.alive && h.unit.action?.sightLine?.target.kind === 'player') {
+      live.push(h);
+      latest = Math.max(latest, h.fireAt);
+    } else if (h.fireAt <= world.t) {
+      // Its attack went off before the turn came back.
+      ledger.lastFiredAt = Math.max(ledger.lastFiredAt, h.fireAt);
+      latest = Math.max(latest, h.fireAt);
+    }
+  }
+  ledger.holders = live;
+  if (live.length >= cfg.max) return null;
   const due = world.t + chargeTime;
-  const fireAt = Math.max(due, ledger.lastFireAt + cfg.gap);
-  ledger.lastFireAt = fireAt;
+  const fireAt = Math.max(due, latest + cfg.gap);
+  live.push({ unit, fireAt });
   return fireAt - due;
 }
 

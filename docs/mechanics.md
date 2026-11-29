@@ -23,7 +23,7 @@ The ace's body is 22 across (`player.size`), so a shot hits it within 11 plus th
 
 AI fire at the ace sharpens up close (close-quarters fire, `ai.closeAim`): within `range` (400) of the ace, a unit's lead rises toward `lead` (1, the full intercept; a weapon that leads more keeps its own), its spread narrows toward × `spread` (0.3) and its fire rate rises toward × `fireRate` (2), each linear in closeness (1 − distance ÷ range). Lances keep their own lead.
 
-Charged attacks at the ace take turns (`ai.aceCharges`): at most `max` (2) units charge a lance at the ace at once. A new charge fires at least `gap` (0.6 s) after the latest one already scheduled; its tracking phase runs longer to make room. A unit without a turn holds fire and retries after `retry` (0.5 s). A holder that dies, is stunned or fires gives its turn back.
+Charged attacks at the ace take turns (`ai.aceCharges`): at most `max` (2) units charge a lance at the ace at once. A new charge fires at least `gap` (0.6 s) after the latest one still charging or already fired; its tracking phase runs longer to make room. A unit without a turn holds fire and retries after `retry` (0.5 s). A holder gives its turn back when it fires; one whose charge is cut short (it dies, is stunned or knocked back, or its target dies) gives it back too, and its attack holds up no later charge.
 
 ### Examples
 
