@@ -11,7 +11,7 @@ import { launchShot } from '../src/sim/attacks';
 import { recenterOffset, shiftWorld } from '../src/sim/recenter';
 import { currentStage, stageCount } from '../src/sim/tutorial';
 import type { World } from '../src/sim/World';
-import { addSoldier, loadTestCatalog, readRawData, setup, VIEWPORT } from './helpers';
+import { addSoldier, loadTestCatalog, readRawData, run, setup, VIEWPORT } from './helpers';
 
 const DT = 1 / 60;
 
@@ -47,11 +47,6 @@ function pilot(world: World): MoveInput {
 function credit(world: World, wid: string): void {
   world.stats.kills++;
   world.stats.killsBy[wid] = (world.stats.killsBy[wid] ?? 0) + 1;
-}
-
-/** Steps the battle `seconds`; a hit-stop (a full-strength Railgun hit, Full Arms) holds it for a few frames. */
-function run(sim: { step(world: World, dt: number): void }, world: World, seconds: number): void {
-  for (let i = 0; i < seconds / DT; i++) sim.step(world, DT);
 }
 
 /** Destroys the stage's remaining waves (the goals already met), waiting out each gap. */
@@ -156,19 +151,19 @@ describe('tutorial mission', () => {
     const t = world.tutorial!;
     const sim = tutorialPipeline({ read: () => ({ x: 0, y: 0 }) });
     t.index = t.stages.findIndex((s) => s.use === 'weapons');
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     credit(world, 'sniper'); // before switching: does not count
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     new PlayerCommands(world).selectSlot((world.player!.active + 1) % world.player!.slots.length);
     credit(world, 'bazooka'); // a blast weapon: does not count
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     expect(t.kills).toBe(0);
     credit(world, 'sniper');
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     expect(t.kills).toBe(1);
     const goal = currentStage(t).kill!.count;
     for (let i = 2; i < goal; i++) credit(world, 'sniper');
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     expect(t.kills).toBe(goal - 1);
     expect(t.clearedAt).toBe(-1);
     // The last kill ends the step at once, with Bulwarks still standing: they withdraw, no credit.
@@ -190,10 +185,10 @@ describe('tutorial mission', () => {
     const t = world.tutorial!;
     const sim = tutorialPipeline({ read: () => ({ x: 0, y: 0 }) });
     t.index = t.stages.findIndex((s) => s.use === 'weapons');
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     new PlayerCommands(world).selectSlot(1);
     credit(world, 'rail');
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     expect(t.kills).toBe(1);
   });
 
@@ -203,14 +198,14 @@ describe('tutorial mission', () => {
     const sim = tutorialPipeline({ read: () => ({ x: 0, y: 0 }) });
     const commands = new PlayerCommands(world);
     t.index = t.stages.findIndex((s) => s.use === 'aim');
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     commands.cycleAim(1);
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     commands.cycleAim(-1); // back to the mode the stage began in
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     credit(world, 'bazooka');
     killGroup(world);
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     expect(t.used).toBe(true);
     expect(t.kills).toBe(0);
     expect(t.clearedAt).toBe(-1);
@@ -218,7 +213,7 @@ describe('tutorial mission', () => {
     expect(t.group.every((u) => u.alive)).toBe(true); // redeployed
     commands.cycleAim(1);
     credit(world, 'bazooka');
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     expect(t.kills).toBe(1);
     clearWaves(sim, world);
     expect(t.clearedAt).toBeGreaterThanOrEqual(0);
@@ -229,15 +224,15 @@ describe('tutorial mission', () => {
     const t = world.tutorial!;
     const sim = tutorialPipeline({ read: () => ({ x: 0, y: 0 }) });
     t.index = t.stages.findIndex((s) => s.use === 'fullArms');
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     new PlayerCommands(world).superRelease();
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     expect(t.used).toBe(true);
     expect(currentStage(t).afterText).toBeTruthy();
     for (let i = 0; i < 60; i++) sim.step(world, DT);
     expect(t.clearedAt).toBe(-1); // enemies are left
     killGroup(world);
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     expect(world.status).toMatchObject({ over: true, win: true });
   });
 
@@ -254,9 +249,9 @@ describe('tutorial mission', () => {
       const group = t.group;
       const reserve = world.stats.enemyQueue.length;
       killGroup(world);
-      run(sim, world, gap * 0.5);
+      run(world, sim, gap * 0.5);
       expect(t.group).toBe(group); // still waiting out the gap
-      run(sim, world, gap * 0.6);
+      run(world, sim, gap * 0.6);
       expect(t.group).not.toBe(group);
       expect(t.group).toHaveLength(group.length);
       expect(t.group.every((u) => u.alive && u.team === ENEMY)).toBe(true);
@@ -271,10 +266,10 @@ describe('tutorial mission', () => {
     }
     expect(t.wavesCleared).toBe(stage.waves! + 1);
     new PlayerCommands(world).cycleAim(1);
-    run(sim, world, 0.1);
+    run(world, sim, 0.1);
     credit(world, 'bazooka');
     killGroup(world);
-    run(sim, world, 0.25);
+    run(world, sim, 0.25);
     expect(t.clearedAt).toBeGreaterThanOrEqual(0);
   });
 
@@ -287,12 +282,12 @@ describe('tutorial mission', () => {
     sim.step(world, DT);
     for (let wave = 1; wave < stage.waves!; wave++) {
       killGroup(world);
-      run(sim, world, world.catalog.armies.tutorial.respawnGap + 0.1);
+      run(world, sim, world.catalog.armies.tutorial.respawnGap + 0.1);
       expect(t.clearedAt).toBe(-1);
       expect(t.wavesCleared).toBe(wave);
     }
     killGroup(world);
-    run(sim, world, 0.1);
+    run(world, sim, 0.1);
     expect(t.clearedAt).toBeGreaterThanOrEqual(0);
   });
 
@@ -326,7 +321,7 @@ describe('tutorial mission', () => {
     const prev = tutorial();
     const old = prev.player!;
     const sim = tutorialPipeline({ read: () => ({ x: 1, y: 0.5 }) });
-    run(sim, prev, 2);
+    run(prev, sim, 2);
     prev.combat.damage(old, old.maxHp * 0.5, { src: 'army', dtype: 'kinetic' } as never);
     const commands = new PlayerCommands(prev);
     commands.selectSlot(2);
@@ -356,7 +351,7 @@ describe('tutorial mission', () => {
     const sim = tutorialPipeline({ read: () => ({ x: 1, y: 0 }) });
     const step = world.catalog.armies.tutorial.recenterStep;
     t.index = t.stages.findIndex((s) => s.markers?.length);
-    run(sim, world, 0.5);
+    run(world, sim, 0.5);
     // Far off to the east, moving, with a shot in flight, as the next stage begins.
     shiftWorld(world, 2000, 0);
     const before = { sx: P.x - world.camera.x, sy: P.y - world.camera.y, vx: P.vx, vy: P.vy, x: P.x };
@@ -408,7 +403,7 @@ describe('tutorial mission', () => {
     t.group[0]!.alive = false;
     expect(stageCount(t)).toEqual({ done: 1, total });
     killGroup(world);
-    run(sim, world, world.catalog.armies.tutorial.respawnGap + 0.1);
+    run(world, sim, world.catalog.armies.tutorial.respawnGap + 0.1);
     expect(t.group.every((u) => u.alive)).toBe(true); // the next wave
     expect(stageCount(t)).toEqual({ done: perWave, total });
 
@@ -418,10 +413,10 @@ describe('tutorial mission', () => {
     expect(goal).toBeGreaterThan(1);
     expect(stageCount(t)).toEqual({ done: 0, total: goal });
     new PlayerCommands(world).selectSlot((world.player!.active + 1) % world.player!.slots.length);
-    run(sim, world, 0.1);
+    run(world, sim, 0.1);
     credit(world, 'sniper');
     credit(world, 'sniper');
-    run(sim, world, 0.1);
+    run(world, sim, 0.1);
     expect(stageCount(t)).toEqual({ done: 2, total: goal });
 
     // A group that has to come again (a goal still open after the last wave) adds to the total.
@@ -430,7 +425,7 @@ describe('tutorial mission', () => {
     const aTotal = (aim.groups ?? 1) * aim.spawn.reduce((n, g) => n + g.count, 0) * (aim.waves ?? 1);
     for (let i = 0; i < (aim.waves ?? 1); i++) {
       killGroup(world);
-      run(sim, world, world.catalog.armies.tutorial.respawnGap + 0.1);
+      run(world, sim, world.catalog.armies.tutorial.respawnGap + 0.1);
     }
     expect(stageCount(t)).toEqual({ done: aTotal, total: aTotal + t.group.length });
   });
@@ -455,15 +450,15 @@ describe('tutorial mission', () => {
     t.index = t.stages.indexOf(stage);
     sim.step(world, DT);
     commands.dash();
-    run(sim, world, 0.5);
+    run(world, sim, 0.5);
     expect(t.uses).toBe(1);
     expect(t.clearedAt).toBe(-1);
     commands.dash(); // still recharging: no second dash
-    run(sim, world, 0.1);
+    run(world, sim, 0.1);
     expect(t.uses).toBe(1);
-    run(sim, world, P.frame.dashCd);
+    run(world, sim, P.frame.dashCd);
     commands.dash();
-    run(sim, world, 0.5);
+    run(world, sim, 0.5);
     expect(t.uses).toBe(stage.useCount);
     expect(t.clearedAt).toBeGreaterThanOrEqual(0);
   });
