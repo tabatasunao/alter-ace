@@ -113,7 +113,7 @@ The hangar puts the hardpoints and arsenal in the wide left column, and the fram
 
 ## Sound
 
-Audio starts with the first click or key press (browsers block it before one). The hangar plays its own music; the battle music fades in at launch and fades out when the sortie ends, with a short sting after a victory. Pausing lowers the music, and hiding the tab silences everything.
+Audio starts with the first click, tap or key press (browsers block it before one). The hangar plays its own music; the battle music fades in at launch and fades out when the sortie ends, with a short sting after a victory. Pausing lowers the music, and hiding the tab silences everything.
 
 The ace's weapons sound on every shot. Explosions, unit deaths, enemy beams and enemy fire sound by where they are: quieter and panned to the side away from the middle of the view, silent far beyond its edge. Allied fire is silent. A dash, Full Arms, hits on the ace, close dodges, saber clashes, banners and the launch sequence each have their own sound.
 

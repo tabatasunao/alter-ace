@@ -200,10 +200,9 @@ export class App implements CommandSink {
     this.applyLocale();
     this.applySettings();
 
-    // Browsers allow audio only after a click or key press. Buttons click (unless data-sound="none").
+    // Browsers allow audio only after a click or key press (touch screens: when the finger lifts). Buttons click (unless data-sound="none").
     const unlockAudio = () => this.audio.unlock();
-    window.addEventListener('pointerdown', unlockAudio);
-    window.addEventListener('keydown', unlockAudio);
+    for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, unlockAudio, { passive: true });
     document.addEventListener('click', (e) => {
       const b = (e.target as Element | null)?.closest?.('button');
       if (b && !b.closest('[data-sound="none"]')) this.audio.play('uiClick');
