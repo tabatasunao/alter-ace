@@ -237,9 +237,9 @@ export class HudView {
     } else if (ready) {
       const r = world.catalog.battle.player.superRelease.charge.closeRadius;
       let close = 0;
-      for (const u of world.units) {
-        if (u.team === ENEMY && u.kind === 'soldier' && u.alive && Math.abs(u.x - P.x) <= r && Math.hypot(u.x - P.x, u.y - P.y) <= r) close++;
-      }
+      world.grid.eachNear(P.x, P.y, r, (u) => {
+        if (u.team === ENEMY && u.kind === 'soldier' && u.alive && Math.hypot(u.x - P.x, u.y - P.y) <= r) close++;
+      });
       const key = `<span class="ck"> · ${escapeHtml(this.keys().label('release'))}</span>`;
       text = close > 0 ? `${t('hud.fullArms')}${key} · ${t('hud.close', { n: close })}` : `${t('hud.fullArmsReady')}${key}`;
     } else {
