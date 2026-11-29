@@ -1,13 +1,18 @@
+import { MAX_UNIT_RADIUS } from '../attacks';
 import type { Unit } from '../entities';
 import type { System } from '../System';
 import type { World } from '../World';
 
-/** Pushes overlapping units apart. The ace is immovable; it shoves others aside. */
+/**
+ * Pushes overlapping units apart, in the same or neighbouring grid cells (a pair across a cell
+ * border too). The ace is immovable; it shoves others aside.
+ */
 export class SeparationSystem implements System {
   update(world: World): void {
     const gap = world.catalog.battle.ai.separationGap;
     const random = world.random;
-    world.grid.forEachPairInCell((a, b) => push(a, b, gap, random.next.bind(random)));
+    const rand = () => random.next();
+    world.grid.forEachNearbyPair(2 * MAX_UNIT_RADIUS + gap, (a, b) => push(a, b, gap, rand));
   }
 }
 

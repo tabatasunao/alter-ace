@@ -33,8 +33,18 @@ export function firesAllWeapons(P: Player): boolean {
   return P.statuses.some((s) => s.allWeapons);
 }
 
-/** Runs the statuses down and drops the expired ones. */
+/** Removes the status with this id, if it is running. */
+export function removeStatus(P: Player, id: string): void {
+  if (P.statuses.some((s) => s.id === id)) P.statuses = P.statuses.filter((s) => s.id !== id);
+}
+
+/** Runs the timed statuses down and drops the expired ones. */
 export function tickStatuses(P: Player, dt: number): void {
-  for (const s of P.statuses) s.remaining -= dt;
-  if (P.statuses.some((s) => s.remaining <= 0)) P.statuses = P.statuses.filter((s) => s.remaining > 0);
+  let expired = false;
+  for (const s of P.statuses) {
+    if (s.remaining === undefined) continue;
+    s.remaining -= dt;
+    if (s.remaining <= 0) expired = true;
+  }
+  if (expired) P.statuses = P.statuses.filter((s) => s.remaining === undefined || s.remaining > 0);
 }

@@ -21,11 +21,7 @@ export class SoldierAISystem implements System {
   }
 
   private think(world: World, u: Soldier, dt: number): void {
-    if (u.flash > 0) u.flash -= dt;
-    if (u.stagger > 0) u.stagger -= dt;
-    if (u.exposedT > 0) u.exposedT -= dt;
-    if (u.buffT > 0) u.buffT -= dt;
-    if (u.skillCd > 0) u.skillCd -= dt;
+    // A stunned unit holds still and does nothing else while the stun runs down.
     if (u.stunT > 0) {
       u.stunT -= dt;
       u.vx = u.vy = 0;
@@ -70,7 +66,10 @@ export class SoldierAISystem implements System {
       u.cd -= dt * (u.buffT > 0 ? u.buffMul : 1);
       const behavior = unitBehaviorFor(w);
       if (u.cd <= 0 && d <= (behavior.reach?.(w) ?? w.range) && !u.action) {
-        if (behavior.fire({ world, unit: u, weapon: w, target: t }) === false) {
+        const result = behavior.fire({ world, unit: u, weapon: w, target: t });
+        if (result === 'notReady') {
+          // Not yet (a dash recharging): try again next step.
+        } else if (result === false) {
           u.cd = ai.aceCharges.retry;
         } else {
           const rate = closeFireRate(closeness(t, d, ai.closeAim), ai.closeAim);

@@ -4,7 +4,8 @@ import { recolorTone, type Palette } from '../palette';
 import { EFFECT_PAINTERS, type EffectPainter } from '../painters/effectPainters';
 
 /**
- * Explosions, debris, sparks, slashes and other short-lived visuals. While Full Arms runs, the
+ * Explosions, debris, sparks, slashes and other short-lived visuals inside the view (each painter
+ * says how far it reaches). While Full Arms runs, the
  * ace's own attack effects (slugs, beams, slashes: the `ace` tone) draw their glow and trails in
  * the Full Arms color around their white cores.
  */
@@ -12,11 +13,13 @@ export class EffectLayer implements WorldLayer {
   /** The palette with the ace tone in the Full Arms color, kept for the palette it was made from. */
   private fullArms: { base: Palette; palette: Palette } | null = null;
 
-  draw({ ctx, world, palette }: WorldFrame): void {
+  draw({ ctx, world, palette, view }: WorldFrame): void {
     const fullArms = world.player?.release ? this.fullArmsPalette(palette) : null;
     for (const f of world.fx) {
+      const painter = EFFECT_PAINTERS[f.type] as EffectPainter<Effect>;
+      if (!painter.visible(f, view)) continue;
       const p = fullArms && 'tone' in f && f.tone === 'ace' ? fullArms : palette;
-      (EFFECT_PAINTERS[f.type] as EffectPainter<Effect>).paint(ctx, f, f.t / f.life, p);
+      painter.paint(ctx, f, f.t / f.life, p);
     }
     ctx.globalAlpha = 1;
   }

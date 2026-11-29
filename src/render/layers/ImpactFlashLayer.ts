@@ -13,15 +13,16 @@ const HURT_ALPHA = 0.55;
  * screen edges redden and fade back.
  */
 export class ImpactFlashLayer implements ScreenLayer {
+  /** The red edges at full strength, kept while the canvas size and color stay the same (opacity scales it). */
+  private hurtEdges: { gradient: CanvasGradient; ctx: CanvasRenderingContext2D; width: number; height: number; color: string } | null = null;
+
   draw({ ctx, world, palette, view, width, height, flash: strength, previewFlash }: ScreenFrame): void {
     const s = world.impact;
     if (s.hurt > 0 && strength > 0) {
-      const r = Math.hypot(width, height) / 2;
-      const g = ctx.createRadialGradient(width / 2, height / 2, r * 0.45, width / 2, height / 2, r);
-      g.addColorStop(0, withAlpha(palette.danger, 0));
-      g.addColorStop(1, withAlpha(palette.danger, HURT_ALPHA * s.hurt * strength));
-      ctx.fillStyle = g;
+      ctx.globalAlpha = s.hurt * strength;
+      ctx.fillStyle = this.hurtGradient(ctx, width, height, palette.danger);
       ctx.fillRect(0, 0, width, height);
+      ctx.globalAlpha = 1;
     }
     const preview = previewFlash > s.flash;
     const level = preview ? previewFlash : s.flash;
@@ -32,5 +33,16 @@ export class ImpactFlashLayer implements ScreenLayer {
     ctx.fillStyle = light ? (!preview && s.flashDanger ? palette.danger : palette.ace) : palette.field;
     ctx.fillRect(0, 0, width, height);
     ctx.globalAlpha = 1;
+  }
+
+  private hurtGradient(ctx: CanvasRenderingContext2D, width: number, height: number, color: string): CanvasGradient {
+    const e = this.hurtEdges;
+    if (e && e.ctx === ctx && e.width === width && e.height === height && e.color === color) return e.gradient;
+    const r = Math.hypot(width, height) / 2;
+    const gradient = ctx.createRadialGradient(width / 2, height / 2, r * 0.45, width / 2, height / 2, r);
+    gradient.addColorStop(0, withAlpha(color, 0));
+    gradient.addColorStop(1, withAlpha(color, HURT_ALPHA));
+    this.hurtEdges = { gradient, ctx, width, height, color };
+    return gradient;
   }
 }

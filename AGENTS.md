@@ -29,7 +29,7 @@ public/data/          all gameplay numbers (JSON)
 public/audio/         sound effects and music (CC0; sources in public/licenses/AUDIO.md)
 src/
   main.ts             boot: load and validate data, start App, dev hooks
-  app/                App (composition root, screen flow), GameLoop
+  app/                App (composition root, screen flow), SettingsController, Screen, GameLoop
   core/               math, SeededRandom, EventBus, time stepper
   data/               types.ts (data shape), validate.ts, Catalog, load.ts
   sim/                headless battle simulation
@@ -50,7 +50,7 @@ src/
   audio/              sound effects and music (sounds.ts lists them; files in public/audio)
   ui/                 DOM views: hangar, HUD, tutorial objective, key prompt and step count, first-mission title, result, pause, options, sound controls, banner, launch sequence
   input/              keyboard and key map, touch joystick, wheel
-  game/               loadout model and storage, sortie modes, sortie rating, career (bests, medals, firsts), defeat tips, settings
+  game/               loadout model and storage, sortie modes, sortie rating, end-of-sortie snapshot, career (bests, medals, firsts), defeat tips, settings
   style.css           styles and color tokens
 tests/                Vitest tests against the real data files
   helpers.ts          battle(), arena(), addSoldier()
@@ -68,7 +68,7 @@ docs/                 documentation (index: docs/README.md)
 5. **New mechanics are new `System`s** in `src/sim/pipelines.ts`, one job each.
 6. **Rendering reads the World and never mutates it.** The sim assigns a semantic `Tone`; colors come from CSS tokens via `readPalette()`. No hex colors in `src/sim`.
 7. **`App` is the only composition root.** Concrete classes are wired there.
-8. **Per-unit cost.** A battle runs about 400 units and a few hundred shots. Code that runs every step queries `world.grid` (box, radius, nearest, segment) instead of looping over `world.units`. Layers skip off-screen objects (`UnitLayer`, `ShotLayer`). Performance changes are measured before and after.
+8. **Per-unit cost.** A battle runs about 400 units and a few hundred shots. Code that runs every step queries `world.grid` (box, radius, nearest, segment) instead of looping over `world.units`. The grid is valid only inside a step (`CleanupSystem` drops dead units after it is built), so code outside the sim reads `world.units`. Layers skip off-screen objects (`UnitLayer`, `ShotLayer`, `EffectLayer`, `GroundLayer`, `SightLineLayer`). Performance changes are measured before and after.
 9. **Semi-aces are enemy-only.** Validation rejects a `semiAce` class in `allyMix`, `minimums` or `fillerClass`.
 10. **Docs describe the current game only.** Dry, factual, present tense. No tips, history or plans.
 11. **Player-facing text is translated.** UI code uses `t('key')`, with the English in `src/i18n/locales/en.json` and the same key in `ja.json`, `zh.json` and `ko.json` (except `ENGLISH_ONLY` keys: the launch sequence is English in every language). The sim emits a `Message` (`msg(key, params)`) instead of a string. Data-file text is English, translated under keys like `weapon.<id>.desc`. Proper nouns stay English in every language: weapon, unit class, unit weapon and preset names (no keys), and Full Arms and semi-ace inside translations.
@@ -116,7 +116,7 @@ Checks that run on every `npm test`:
 | `tests/docs.test.ts` | `docs/reference.md` does not match the data, a relative link or `#anchor` in the docs is broken, or a page in `docs/` is not linked from `docs/README.md` |
 | `tests/simulation.test.ts` | Whole battles: deployment, reinforcements, victory, seeded replay |
 
-Other test files: `load`, `heal`, `core`, `spatialGrid`, `combat`, `damage`, `weapons`, `superRelease`, `dodge`, `impact`, `praise`, `closeQuarters`, `aceCharges`, `mortarStun`, `weaponPersonality`, `unitWeapons`, `semiAces`, `aimModes`, `movement`, `loadout`, `settings`, `ui`, `i18n`, `audio`, `tutorial`, `graze`, `importCycle`.
+Other test files: `load`, `heal`, `core`, `spatialGrid`, `combat`, `damage`, `weapons`, `superRelease`, `dodge`, `impact`, `praise`, `closeQuarters`, `aceCharges`, `mortarStun`, `weaponPersonality`, `unitWeapons`, `semiAces`, `aimModes`, `movement`, `loadout`, `settings`, `ui`, `i18n`, `audio`, `app`, `tutorial`, `graze`, `importCycle`, `pipelines`, `render`, `painters`, `canvasRenderer`, `simBoundary`. `tests/mockCanvas.ts` is a recording 2D context with `stylePalette()` for drawing tests.
 
 ## Debugging
 

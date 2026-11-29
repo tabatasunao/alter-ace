@@ -1,6 +1,7 @@
 import { actionLabel, HUD_SIZES, KEYS_PER_ACTION, rebind, type ActionId, type Settings } from '../game/settings';
 import { keyLabel } from '../input/keymap';
-import { byId, escapeHtml as esc } from './dom';
+import { keyOf } from '../input/keys';
+import { byId, escapeHtml as esc, keepFocus } from './dom';
 import { t } from '../i18n';
 
 /** Keys that cannot be bound (they move focus or belong to the browser). */
@@ -94,8 +95,8 @@ export class OptionsView {
   }
 
   private onKey(e: KeyboardEvent): void {
-    if (!this.open) return;
-    const k = e.key.toLowerCase();
+    if (!this.open || e.isComposing) return;
+    const k = keyOf(e.key, e.code);
     if (this.listening) {
       e.preventDefault();
       e.stopPropagation();
@@ -114,7 +115,12 @@ export class OptionsView {
     }
   }
 
+  /** Redraws the card. Keyboard focus stays on the control it was on. */
   render(): void {
+    keepFocus(this.root, () => this.draw());
+  }
+
+  private draw(): void {
     const s = this.model.settings();
     this.el.shake.value = String(Math.round(s.shake * 100));
     this.el.shakeOut.textContent = `${Math.round(s.shake * 100)}%`;
@@ -135,7 +141,7 @@ export class OptionsView {
           const on = this.listening?.action === id && this.listening.index === i;
           const text = on ? t('options.keys.listening') : keys[i] !== undefined ? esc(keyLabel(keys[i]!)) : i === 0 ? t('options.keys.unbound') : '+';
           const cls = `keycap${on ? ' listening' : ''}${keys[i] === undefined ? ' empty' : ''}`;
-          return `<button type="button" class="${cls}" data-action="${id}" data-index="${Math.min(i, keys.length)}">${text}</button>`;
+          return `<button type="button" class="${cls}" data-action="${id}" data-cell="${i}" data-index="${Math.min(i, keys.length)}">${text}</button>`;
         }).join('');
         return `<div class="keyrow"><span>${actionLabel(id)}</span>${cells}</div>`;
       })

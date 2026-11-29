@@ -61,6 +61,7 @@ export class PlayerCommands {
     const m = Math.hypot(dx, dy) || 1;
     const speed = cfg.dashDistance / cfg.dashDuration;
     P.dash = { remaining: cfg.dashDuration, vx: (dx / m) * speed, vy: (dy / m) * speed };
+    P.lunge = null; // a dash cancels a saber lunge: no slash
     P.iframes = Math.max(P.iframes, cfg.dashIframes);
     P.dodgeArmed = true;
     P.dashCd = P.frame.dashCd;

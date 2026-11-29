@@ -9,6 +9,11 @@ const INSET_BOTTOM = 130;
 
 /** Badge radius, in CSS pixels. */
 const BADGE = 7;
+/**
+ * Smallest distance of a badge from the screen center, in CSS pixels, so a window too small for the
+ * insets still puts each badge on the side of its threat.
+ */
+const MIN_REACH = 2 * BADGE;
 
 /**
  * Small "!" badges on the screen edge, each with a pointer toward a threat outside the view: a unit
@@ -31,8 +36,8 @@ export class ThreatLayer implements ScreenLayer {
       if (u.x >= view.x0 && u.x <= view.x1 && u.y >= view.y0 && u.y <= view.y1) continue;
       const sx = (u.x - mx) * view.zoom;
       const sy = (u.y - my) * view.zoom;
-      const hx = sx >= 0 ? width - INSET_X - cx : cx - INSET_X;
-      const hy = sy >= 0 ? height - INSET_BOTTOM - cy : cy - INSET_TOP;
+      const hx = Math.max(MIN_REACH, sx >= 0 ? width - INSET_X - cx : cx - INSET_X);
+      const hy = Math.max(MIN_REACH, sy >= 0 ? height - INSET_BOTTOM - cy : cy - INSET_TOP);
       const k = Math.min(hx / Math.max(1e-6, Math.abs(sx)), hy / Math.max(1e-6, Math.abs(sy)));
       const x = cx + sx * k;
       const y = cy + sy * k;

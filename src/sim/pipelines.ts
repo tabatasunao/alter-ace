@@ -1,5 +1,5 @@
 import type { MoveInput } from './input';
-import { Simulation } from './System';
+import { Simulation, type System } from './System';
 import { AlertSystem } from './systems/AlertSystem';
 import { AuraSystem } from './systems/AuraSystem';
 import { BattleClockSystem } from './systems/BattleClockSystem';
@@ -25,13 +25,17 @@ import { SoldierAISystem } from './systems/SoldierAISystem';
 import { StalkSystem } from './systems/StalkSystem';
 import { TutorialSystem } from './systems/TutorialSystem';
 import { UnitActionSystem } from './systems/UnitActionSystem';
+import { UnitTimersSystem } from './systems/UnitTimersSystem';
 import { VictorySystem } from './systems/VictorySystem';
 
+/** Where a battle and the tutorial mission differ: the systems between the battle clock and cleanup. */
+type EndgameSystems = () => System[];
+
 /**
- * The order systems run in each step. To add a mechanic, write a System and slot it in here;
- * nothing else needs to change.
+ * The order systems run in each step of a battle or the tutorial mission. The two share every
+ * system except the endgame ones, which `endgame` supplies.
  */
-export function battlePipeline(input: MoveInput): Simulation {
+function acePipeline(input: MoveInput, endgame: EndgameSystems): Simulation {
   return new Simulation([
     new GridSystem(),
     new SeparationSystem(),
@@ -44,6 +48,7 @@ export function battlePipeline(input: MoveInput): Simulation {
     new PlayerMovementSystem(input),
     new PlayerWeaponSystem(),
     new StalkSystem(),
+    new UnitTimersSystem(),
     new SoldierAISystem(),
     new UnitActionSystem(),
     new ProjectileSystem(),
@@ -51,13 +56,18 @@ export function battlePipeline(input: MoveInput): Simulation {
     new EffectSystem(),
     new ImpactSystem(),
     new BattleClockSystem(),
-    new ReinforcementSystem(),
-    new AlertSystem(),
-    new PraiseSystem(),
-    new VictorySystem(),
+    ...endgame(),
     new CleanupSystem(),
     new FollowCameraSystem(),
   ]);
+}
+
+/**
+ * The order systems run in each step. To add a mechanic, write a System and slot it in
+ * (acePipeline for both the battle and the tutorial); nothing else needs to change.
+ */
+export function battlePipeline(input: MoveInput): Simulation {
+  return acePipeline(input, () => [new ReinforcementSystem(), new AlertSystem(), new PraiseSystem(), new VictorySystem()]);
 }
 
 /**
@@ -65,30 +75,7 @@ export function battlePipeline(input: MoveInput): Simulation {
  * alerts and the victory check (the stages deploy the enemies, and the last stage wins).
  */
 export function tutorialPipeline(input: MoveInput): Simulation {
-  return new Simulation([
-    new GridSystem(),
-    new SeparationSystem(),
-    new CentroidSystem(),
-    new AuraSystem(),
-    new HealSystem(),
-    new ShieldSystem(),
-    new PlayerStatusSystem(),
-    new ReleaseSystem(),
-    new PlayerMovementSystem(input),
-    new PlayerWeaponSystem(),
-    new StalkSystem(),
-    new SoldierAISystem(),
-    new UnitActionSystem(),
-    new ProjectileSystem(),
-    new GrazeSystem(),
-    new EffectSystem(),
-    new ImpactSystem(),
-    new BattleClockSystem(),
-    new PraiseSystem(),
-    new TutorialSystem(),
-    new CleanupSystem(),
-    new FollowCameraSystem(),
-  ]);
+  return acePipeline(input, () => [new PraiseSystem(), new TutorialSystem()]);
 }
 
 /** The hangar's background skirmish: armies only, no ace, restarts when a side is gone. */
@@ -100,6 +87,7 @@ export function demoPipeline(): Simulation {
     new AuraSystem(),
     new HealSystem(),
     new ShieldSystem(),
+    new UnitTimersSystem(),
     new SoldierAISystem(),
     new UnitActionSystem(),
     new ProjectileSystem(),

@@ -4,7 +4,7 @@ The rules the simulation runs. Values quoted are the current data; [reference.md
 
 ## Simulation step
 
-The battle is a headless simulation (`src/sim`), stepped once per animation frame with `dt` capped at 0.05 s. Each step runs 23 systems in a fixed order: grid rebuild, separation, army centers, auras, heal pulses, shields, ace statuses, Full Arms, ace movement, ace weapons, stalking, unit AI, unit actions, projectiles, effects, impact, clock, reinforcements, alerts, praise, victory, cleanup, camera ([architecture.md](architecture.md#battle-pipeline)). During hit-stop only effects, impact and camera run; during slow motion every system gets a scaled `dt` ([Impact](#impact)). Rendering and the HUD read the world and never change it.
+The battle is a headless simulation (`src/sim`), stepped once per animation frame with `dt` capped at 0.05 s. Each step runs 25 systems in a fixed order: grid rebuild, separation, army centers, auras, heal pulses, shields, ace statuses, Full Arms, ace movement, ace weapons, stalking, unit timers, unit AI, unit actions, projectiles, near misses, effects, impact, clock, reinforcements, alerts, praise, victory, cleanup, camera ([architecture.md](architecture.md#battle-pipeline)). During hit-stop only effects, impact and camera run; during slow motion every system gets a scaled `dt` ([Impact](#impact)). Rendering and the HUD read the world and never change it.
 
 ## Damage
 
@@ -23,7 +23,7 @@ The ace's body is 22 across (`player.size`), so a shot hits it within 11 plus th
 
 AI fire at the ace sharpens up close (close-quarters fire, `ai.closeAim`): within `range` (400) of the ace, a unit's lead rises toward `lead` (1, the full intercept; a weapon that leads more keeps its own), its spread narrows toward × `spread` (0.3) and its fire rate rises toward × `fireRate` (2), each linear in closeness (1 − distance ÷ range). Lances keep their own lead.
 
-Charged attacks at the ace take turns (`ai.aceCharges`): at most `max` (2) units charge a lance at the ace at once. A new charge fires at least `gap` (0.6 s) after the latest one already scheduled; its tracking phase runs longer to make room. A unit without a turn holds fire and retries after `retry` (0.5 s). A holder that dies, is stunned or fires gives its turn back.
+Charged attacks at the ace take turns (`ai.aceCharges`): at most `max` (2) units charge a lance at the ace at once. A new charge fires at least `gap` (0.6 s) after the latest one still charging or already fired; its tracking phase runs longer to make room. A unit without a turn holds fire and retries after `retry` (0.5 s). A holder gives its turn back when it fires; one whose charge is cut short (it dies, is stunned or knocked back, or its target dies) gives it back too, and its attack holds up no later charge.
 
 ### Examples
 
@@ -110,6 +110,7 @@ Shift moves the ace 240 units in 0.16 s.
 - **Exit speed:** full top speed in the dash direction (`dashCarry` 1).
 - **Recharge:** the frame's `dashCd` (1.4–3.2 s).
 - **Weapons:** do not fire during a dash.
+- **Saber lunge:** a dash cancels a running Beam Saber lunge; its slash does not happen.
 
 ### Close dodge
 
@@ -201,7 +202,7 @@ rounds at once. `openingBurst` is 7.5 s. `roundsPerShot` is the pellet count for
 
 **Clash:** saber meets saber. It happens when the ace's slash reaches an enemy whose saber lunge is in progress, or when an enemy's saber slash reaches the ace while the ace's active weapon is a saber. Neither cuts the other (the rest of each slash still hits other units). The ace's lunge ends and its velocity is set to `clash.acePush` (420) away from the enemy; the enemy is knocked back at `clash.unitPush` (520) the other way over `clash.pushTime` (0.25 s). The `impact.clash` hit-stop marks it.
 
-**Knockback:** a knocked-back unit slides along its push, slowing linearly to a stop over the push time. The knockback replaces the unit's current action (a lance charge or lunge is lost) and holds its AI until it ends. The Breach Cannon's blast and a clash knock units back.
+**Knockback:** a knocked-back unit slides along its push, slowing linearly to a stop over the push time. The knockback replaces the unit's current action (a lance charge or lunge is lost) and holds its AI until it ends. Shotgun pellets ([Knockback on hit](#firing)) and a clash knock units back.
 
 ## AI
 

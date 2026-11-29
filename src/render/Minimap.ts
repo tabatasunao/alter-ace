@@ -3,9 +3,15 @@ import type { Viewport } from '../sim/scenarios';
 import type { World } from '../sim/World';
 import type { Palette } from './palette';
 
-/** The battle minimap: every unit as a dot, reinforcement markers, the ace, and the camera's view. */
+/**
+ * The battle minimap: every unit as a dot, reinforcement markers, the ace, and the camera's view.
+ * Its size is read only when it changes, so drawing never forces a layout.
+ */
 export class Minimap {
   private readonly ctx: CanvasRenderingContext2D;
+  /** Size in CSS pixels, as of the last resize (0 while hidden). */
+  private width = 0;
+  private height = 0;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -16,6 +22,12 @@ export class Minimap {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('2D canvas is not available');
     this.ctx = ctx;
+    const measure = () => {
+      this.width = canvas.clientWidth;
+      this.height = canvas.clientHeight;
+    };
+    new ResizeObserver(measure).observe(canvas);
+    measure();
   }
 
   setPalette(palette: Palette): void {
@@ -24,8 +36,8 @@ export class Minimap {
 
   draw(world: World): void {
     const { canvas, ctx, palette } = this;
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
+    const w = this.width;
+    const h = this.height;
     if (!w || !h) return;
     const dpr = this.pixelRatio();
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {

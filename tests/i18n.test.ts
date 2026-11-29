@@ -89,6 +89,7 @@ describe('languages', () => {
   it('follows the browser language when the settings name none', () => {
     expect(detectLocale(['ko-KR', 'en'])).toBe('ko');
     expect(detectLocale(['zh-CN'])).toBe('zh');
+    expect(detectLocale(['zh-TW'])).toBe('zh');
     expect(detectLocale(['fr', 'ja'])).toBe('ja');
     expect(detectLocale(['fr'])).toBe('en');
     expect(sanitizeSettings({ locale: 'ja' }, 4).locale).toBe('ja');

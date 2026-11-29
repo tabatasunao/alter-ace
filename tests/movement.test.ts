@@ -119,3 +119,58 @@ describe('direct movement (selectable in data)', () => {
     expect(speed()).toBeLessThan(top * 0.05);
   });
 });
+
+describe('timed moves', () => {
+  const catalog = loadTestCatalog();
+  type Rig = ReturnType<typeof rig>;
+
+  /** Steps the movement system at `dt` until `done`, returning how far the ace moved along x. */
+  function moveUntil(dt: number, start: (P: Rig['P'], world: Rig['world']) => void, done: (P: Rig['P']) => boolean): number {
+    const { world, P } = rig(catalog);
+    const move = new PlayerMovementSystem({ read: () => ({ x: 0, y: 0 }) });
+    P.facing = 0;
+    start(P, world);
+    const x0 = P.x;
+    for (let i = 0; i < 200 && !done(P); i++) move.update(world, dt);
+    return P.x - x0;
+  }
+
+  it.each([1 / 60, 1 / 45, 1 / 30])('a saber lunge ends exactly its distance away (dt %f)', (dt) => {
+    let arrived = 0;
+    const moved = moveUntil(
+      dt,
+      (P) => (P.lunge = { remaining: 0.11, vx: 1000, vy: 0, onArrive: () => arrived++ }),
+      (P) => !P.lunge,
+    );
+    expect(arrived).toBe(1);
+    expect(moved).toBeCloseTo(110, 6);
+  });
+
+  it('a dash cancels a saber lunge: no slash, and the lunge does not resume after the dash', () => {
+    let arrived = 0;
+    let lunge: Rig['P']['lunge'] = null;
+    const moved = moveUntil(
+      1 / 60,
+      (P, world) => {
+        P.lunge = { remaining: 0.11, vx: -1000, vy: 0, onArrive: () => arrived++ };
+        new PlayerCommands(world).dash();
+      },
+      (P) => {
+        lunge ??= P.lunge;
+        return !P.dash;
+      },
+    );
+    expect(lunge).toBeNull();
+    expect(arrived).toBe(0);
+    expect(moved).toBeCloseTo(catalog.battle.player.dashDistance, 6);
+  });
+
+  it.each([1 / 60, 1 / 45, 1 / 30])('a dash moves exactly dashDistance (dt %f)', (dt) => {
+    const moved = moveUntil(
+      dt,
+      (_P, world) => new PlayerCommands(world).dash(),
+      (P) => !P.dash,
+    );
+    expect(moved).toBeCloseTo(catalog.battle.player.dashDistance, 6);
+  });
+});

@@ -1,5 +1,6 @@
 import { clamp } from '../core/math';
 import type { LoadoutData } from '../data/types';
+import type { JsonStore } from './jsonStore';
 
 /** What the browser remembers across sorties: best score per enemy army size, and kills per weapon. */
 export interface Career {
@@ -16,33 +17,7 @@ export interface Career {
 export type Medal = LoadoutData['medals'][number];
 
 /** Where the career is remembered. */
-export interface CareerStore {
-  /** The saved value as stored (unvalidated), or null. */
-  load(): unknown;
-  save(career: Career): void;
-}
-
-/** Browser storage; fails quietly when storage is unavailable (private mode, blocked). */
-export class LocalStorageCareerStore implements CareerStore {
-  constructor(private readonly key: string) {}
-
-  load(): unknown {
-    try {
-      const raw = localStorage.getItem(this.key);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  }
-
-  save(career: Career): void {
-    try {
-      localStorage.setItem(this.key, JSON.stringify(career));
-    } catch {
-      /* storage unavailable */
-    }
-  }
-}
+export type CareerStore = JsonStore<Career>;
 
 /** Only finite, non-negative numbers survive from a stored record. */
 function numbers(raw: unknown): Record<string, number> {

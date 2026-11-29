@@ -1,5 +1,7 @@
 import { clamp } from '../core/math';
+import { ACTIONS_AFTER_SLOTS, ACTIONS_BEFORE_SLOTS } from '../data/actions';
 import { LOCALES, t, type Locale } from '../i18n';
+import type { JsonStore } from './jsonStore';
 /** A rebindable action: movement, the ace's commands, a hardpoint (`slot:1`…), pause and zoom. */
 export type ActionId = string;
 
@@ -51,21 +53,7 @@ export const KEYS_PER_ACTION = 2;
 
 /** Every rebindable action for a loadout of `slotCount` hardpoints, in the order the options list them. */
 export function actionList(slotCount: number): ActionId[] {
-  return [
-    'up',
-    'down',
-    'left',
-    'right',
-    'dash',
-    'release',
-    ...Array.from({ length: slotCount }, (_, i) => slotAction(i)),
-    'aimPrev',
-    'aimNext',
-    'reload',
-    'pause',
-    'zoomIn',
-    'zoomOut',
-  ];
+  return [...ACTIONS_BEFORE_SLOTS, ...Array.from({ length: slotCount }, (_, i) => slotAction(i)), ...ACTIONS_AFTER_SLOTS];
 }
 
 /** The default keys for `slotCount` hardpoints. */
@@ -150,30 +138,4 @@ export function rebind(keys: KeyBindings, action: ActionId, index: number, key: 
 }
 
 /** Where the settings are remembered. */
-export interface SettingsStore {
-  /** The saved value as stored (unvalidated), or null. */
-  load(): unknown;
-  save(settings: Settings): void;
-}
-
-/** Browser storage; fails quietly when storage is unavailable (private mode, blocked). */
-export class LocalStorageSettingsStore implements SettingsStore {
-  constructor(private readonly key: string) {}
-
-  load(): unknown {
-    try {
-      const raw = localStorage.getItem(this.key);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  }
-
-  save(settings: Settings): void {
-    try {
-      localStorage.setItem(this.key, JSON.stringify(settings));
-    } catch {
-      /* storage unavailable */
-    }
-  }
-}
+export type SettingsStore = JsonStore<Settings>;

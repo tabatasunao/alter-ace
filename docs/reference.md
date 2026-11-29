@@ -50,7 +50,7 @@ Type traits: Kinetic: fastest fire; Beam: longest reach; Blast: homing.
 | Railgun | Kinetic | `rail` | 220 | 1 | 1 s | 760 | 3 | 3.2 s | instant line; width 7.2; damage ×0.6 at top speed rising to ×1.5 at rest; under 10% of top speed ×1.8 (full strength); Full Arms burst in front 60° |
 | Sniper Rifle | Beam | `sniper` | 400 | 1 | 1.3 s | 1000 | 5 | 2.8 s | instant beam at one target; sight line 0.45 s before each shot; camera zoom ×0.7 while active; Full Arms burst in front 60° |
 | Shotgun | Kinetic | `shotgun` | 46 | 11 | 0.62 s | 266 | 8 | 2.2 s | 11 pellets, spread ±14°; each hit knocks back 160 over 0.12 s; each shot jolts the ace 10 back over 0.05 s, then slides it back at 60; time between shots ×0.5 during Full Arms |
-| Beam Saber | Beam | `saber` | 140 | 1 | 0.7 s | 165 | none | – | lunge, slash 150 reach over 126°; 0.12 s invulnerable; time between shots ×0.5 during Full Arms; camera zoom ×1.12 during a lunge |
+| Beam Saber | Beam | `saber` | 125 | 1 | 0.7 s | 165 | none | – | lunge, slash 150 reach over 126°; 0.12 s invulnerable; time between shots ×0.5 during Full Arms; camera zoom ×1.12 during a lunge |
 | Missile Pod | Blast | `missile` | 22 | 8 | 0.9 s | 600 | 24 | 4.4 s | splash 55 for 12; launches backwards; homes after 0.2 s, turn rate 6.5 |
 
 ## Aim modes

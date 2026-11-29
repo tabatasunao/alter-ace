@@ -84,7 +84,7 @@ describe('weapons', () => {
     const missile = (spread: boolean): FlyingShot => ({
       kind: 'missile', x: 2990, y: 1000, vx: 300, vy: 0, team: 0, dmg: 1, life: 2, r: 3, pierce: 0, hits: null,
       splash: 0, splashDmg: 0, homing: { turnRate: 6, acceleration: 0, retargetRadius: 450, spread }, target: dead,
-      maxSpeed: 300, knock: null, src: 'player', wid: 'missile', dtype: 'blast',
+      maxSpeed: 300, knock: null, touchedAce: false, src: 'player', wid: 'missile', dtype: 'blast',
     });
     world.shots = Array.from({ length: 8 }, () => missile(true));
     new ProjectileSystem().update(world, 1 / 60);

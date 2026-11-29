@@ -28,6 +28,22 @@ describe('turns for charged attacks on the ace', () => {
     expect(lance.fire({ world, unit: sentinels.at(-1)!, weapon: w, target: P })).toBe(true);
   });
 
+  it('a turn given back before its attack fired does not delay the next charger; one that fired does', () => {
+    const world = arena(catalog);
+    const P = world.player!;
+    const a = addSoldier(world, 'sentinel', ENEMY, P.x + 400, P.y);
+    const b = addSoldier(world, 'sentinel', ENEMY, P.x + 400, P.y + 40);
+    expect(claimAceCharge(world, a, 1)).toBe(0);
+    a.action = null; // knocked back or stunned mid-charge: the attack never fires
+    world.t += 0.5;
+    expect(claimAceCharge(world, b, 1)).toBe(0);
+
+    // b's attack goes off at its time (t = 1.5); a charger right after waits out the gap from it.
+    b.action = null;
+    world.t = 1.6;
+    expect(claimAceCharge(world, a, 0.2)).toBeCloseTo(1.5 + cfg.gap - 1.8);
+  });
+
   it('a unit denied a turn holds fire and retries soon; charges at allies need no turn', () => {
     const world = arena(catalog);
     const P = world.player!;

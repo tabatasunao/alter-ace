@@ -1,12 +1,11 @@
 import { App } from './app/App';
 import type { Catalog } from './data/catalog';
 import { loadCatalog, onDataFileChanged } from './data/load';
-import { LocalStorageCareerStore } from './game/career';
-import { LocalStorageLoadoutStore } from './game/loadoutStore';
-import { LocalStorageSettingsStore } from './game/settings';
+import { JsonLocalStore } from './game/jsonStore';
 import { findMissingSounds } from './audio/registryCheck';
 import { findMissingPainters } from './render/registryCheck';
 import { findMissingSimImplementations } from './sim/registryCheck';
+import { showFatalError } from './ui/dom';
 // CJK fonts, split into character slices the browser loads only when a page needs them.
 import '@fontsource-variable/m-plus-1-code/wght.css';
 import '@fontsource-variable/noto-sans-sc/wght.css';
@@ -34,9 +33,9 @@ function seedFromUrl(): number | undefined {
 async function boot(): Promise<void> {
   const app = new App({
     catalog: await loadCheckedCatalog(),
-    store: new LocalStorageLoadoutStore(LOADOUT_KEY),
-    career: new LocalStorageCareerStore(CAREER_KEY),
-    settings: new LocalStorageSettingsStore(SETTINGS_KEY),
+    store: new JsonLocalStore(LOADOUT_KEY),
+    career: new JsonLocalStore(CAREER_KEY),
+    settings: new JsonLocalStore(SETTINGS_KEY),
     seed: seedFromUrl(),
   });
   app.start();
@@ -57,8 +56,5 @@ async function boot(): Promise<void> {
 
 boot().catch((err: unknown) => {
   console.error(err);
-  const box = document.createElement('div');
-  box.className = 'fatal-error';
-  box.textContent = `ALTER failed to start.\n\n${err instanceof Error ? err.message : String(err)}`;
-  document.body.appendChild(box);
+  showFatalError('ALTER failed to start.', err);
 });

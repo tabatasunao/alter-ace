@@ -99,6 +99,11 @@ export class HudView {
     this.root.hidden = true;
   }
 
+  /** The tutorial's layout (no allied force panel; the objective line above the hardpoints). */
+  setTutorial(on: boolean): void {
+    this.root.classList.toggle('tutorial', on);
+  }
+
   /** Builds the hardpoint and aim mode buttons for this battle. */
   build(world: World): void {
     const P = world.player!;
@@ -131,8 +136,8 @@ export class HudView {
       b.tabIndex = -1;
       b.className = 'aim-btn';
       b.innerHTML = `<span class="k">${mode.key}</span>`;
-      b.appendChild(document.createTextNode(mode.name));
-      b.title = mode.desc;
+      b.appendChild(document.createTextNode(dataText.aimName(mode)));
+      b.title = dataText.aimDesc(mode);
       b.addEventListener('click', () => this.sink.setAimIndex(i));
       this.el.aimGrid.appendChild(b);
       return b;
