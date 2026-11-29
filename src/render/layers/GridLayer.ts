@@ -47,6 +47,7 @@ export class GridLayer implements WorldLayer {
 
     ctx.fillStyle = palette.gridLabel;
     ctx.font = `600 ${14 / z}px ${palette.fontDisplay}`;
+    ctx.textAlign = 'start';
     ctx.textBaseline = 'top';
     const maxCol = Math.ceil(W / SECTOR) - 1;
     const maxRow = Math.ceil(H / SECTOR) - 1;
@@ -55,5 +56,6 @@ export class GridLayer implements WorldLayer {
         ctx.fillText(SECTOR_LETTERS[i]! + (j + 1), i * SECTOR + 10 / z, j * SECTOR + 8 / z);
       }
     }
+    ctx.textBaseline = 'alphabetic';
   }
 }

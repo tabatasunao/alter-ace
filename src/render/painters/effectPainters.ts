@@ -4,7 +4,9 @@ import { withAlpha, type Palette } from '../palette';
 import { t, tm } from '../../i18n';
 
 /**
- * Draws one visual effect. `k` is its age from 0 to 1. Globals like alpha are reset by EffectLayer.
+ * Draws one visual effect. `k` is its age from 0 to 1. Globals like alpha are reset by EffectLayer;
+ * a painter that changes anything else (composite, line cap, text alignment) puts it back. Text
+ * painters set textAlign and textBaseline themselves.
  * To add an effect: add it to the Effect union (src/sim/entities.ts) and register a painter here.
  */
 export interface EffectPainter<E extends Effect = Effect> {
@@ -334,13 +336,15 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
       }
     },
   },
-  // A short word that pops in large, settles, rises a little and fades.
+  // A short word that pops in large, settles, rises a little and fades. It sits on its point (the
+  // alphabetic baseline), so it grows and rises upward, clear of the unit under it.
   callout: {
     paint(ctx, f, k, palette) {
       const pop = k < 0.12 ? 1.5 - (k / 0.12) * 0.5 : 1;
       ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
       ctx.font = `700 ${Math.round(f.size * pop)}px ${palette.fontDisplay}`;
       ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
       ctx.lineWidth = 4;
       ctx.strokeStyle = palette.field;
       const y = f.y - 14 * k;
@@ -384,6 +388,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
         ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
         ctx.font = `700 ${critical ? 13 : 11}px ${palette.fontDisplay}`;
         ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
         ctx.lineWidth = 3;
         ctx.strokeStyle = palette.field;
         ctx.strokeText(text, f.x, y);
