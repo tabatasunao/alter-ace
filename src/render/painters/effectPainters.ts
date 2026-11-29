@@ -2,6 +2,7 @@ import { TAU } from '../../core/math';
 import type { Effect, EffectType, HitResult } from '../../sim/entities';
 import { withAlpha, type Palette } from '../palette';
 import { t, tm } from '../../i18n';
+import { strokeArc, strokeLine } from './paths';
 
 /**
  * Draws one visual effect. `k` is its age from 0 to 1. Globals like alpha are reset by EffectLayer;
@@ -24,6 +25,10 @@ export const CANVAS_TEXT_KEYS: readonly string[] = [...Object.values(HIT_LABELS)
 const SLUG_TRAVEL = 0.06;
 /** A full-strength slug's coiled discharge: wavelength along the wake, and step between points. */
 const COIL = { wave: 46, step: 6 };
+/** The two coils' phases, half a turn apart. */
+const COIL_PHASES: readonly number[] = [0, Math.PI];
+/** The slug's muzzle sparks: each ray's angle off the line, as its cosine and sine. */
+const MUZZLE_RAYS: readonly (readonly [number, number])[] = [-0.45, -0.2, 0.2, 0.45].map((a) => [Math.cos(a), Math.sin(a)] as const);
 
 /** The heavy beam's glow layers: width as a multiple of the core's body, and opacity. */
 const HEAVY_GLOW: readonly (readonly [number, number])[] = [
@@ -96,22 +101,13 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
       const glow = palette.damageType('kinetic');
       const hot = palette.ace;
       const w = f.width;
-      const stroke = (x1: number, y1: number, x2: number, y2: number, width: number, style: string, alpha: number) => {
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = style;
-        ctx.lineWidth = width;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      };
       ctx.lineCap = 'round';
 
       // The wake.
       ctx.globalCompositeOperation = 'lighter';
-      stroke(f.x, f.y, hx, hy, w * (0.45 + 0.55 * fade), glow, 0.32 * fade);
+      strokeLine(ctx, f.x, f.y, hx, hy, w * (0.45 + 0.55 * fade), glow, 0.32 * fade);
       ctx.globalCompositeOperation = 'source-over';
-      stroke(f.x, f.y, hx, hy, Math.max(1, w * 0.2 * fade), hot, fade);
+      strokeLine(ctx, f.x, f.y, hx, hy, Math.max(1, w * 0.2 * fade), hot, fade);
 
       if (f.full) {
         // Two coils of discharge twisting along the wake, turning as they fade.
@@ -120,7 +116,7 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
         ctx.lineWidth = Math.max(1, w * 0.12);
         ctx.strokeStyle = hot;
         ctx.globalAlpha = 0.85 * fade;
-        for (const phase of [0, Math.PI]) {
+        for (const phase of COIL_PHASES) {
           ctx.beginPath();
           for (let d = 0; d <= reach; d += COIL.step) {
             const o = amp * Math.sin((d / COIL.wave) * TAU + phase + f.t * 40);
@@ -143,21 +139,19 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
       if (p < 1) {
         const L = (16 + w * 2.2) * (f.full ? 1.4 : 1);
         ctx.globalCompositeOperation = 'lighter';
-        stroke(hx - ux * L, hy - uy * L, hx, hy, w * (f.full ? 1.2 : 0.9), glow, 0.8);
+        strokeLine(ctx, hx - ux * L, hy - uy * L, hx, hy, w * (f.full ? 1.2 : 0.9), glow, 0.8);
         ctx.globalCompositeOperation = 'source-over';
-        stroke(hx - ux * L * 0.6, hy - uy * L * 0.6, hx, hy, Math.max(2, w * 0.45), hot, 1);
+        strokeLine(ctx, hx - ux * L * 0.6, hy - uy * L * 0.6, hx, hy, Math.max(2, w * 0.45), hot, 1);
       }
 
       // Muzzle sparks: a short forward cone, gone in a tenth of a second.
       const m = 1 - Math.min(1, f.t / 0.1);
       if (m > 0) {
         const ray = (12 + w * 2) * m * (f.full ? 1.5 : 1);
-        for (const spread of [-0.45, -0.2, 0.2, 0.45]) {
-          const c = Math.cos(spread);
-          const sn = Math.sin(spread);
+        for (const [c, sn] of MUZZLE_RAYS) {
           const rx = ux * c - uy * sn;
           const ry = uy * c + ux * sn;
-          stroke(f.x, f.y, f.x + rx * ray, f.y + ry * ray, Math.max(1, w * 0.15), hot, m);
+          strokeLine(ctx, f.x, f.y, f.x + rx * ray, f.y + ry * ray, Math.max(1, w * 0.15), hot, m);
         }
       }
       ctx.lineCap = 'butt';
@@ -172,22 +166,14 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
       const w = f.width * open * (0.3 + 0.7 * fade);
       const color = palette.tone(f.tone);
       const flicker = 0.8 + 0.2 * Math.sin(f.t * 95);
-      const line = (width: number, style: string, alpha: number) => {
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = style;
-        ctx.lineWidth = width;
-        ctx.beginPath();
-        ctx.moveTo(f.x, f.y);
-        ctx.lineTo(f.x2, f.y2);
-        ctx.stroke();
-      };
       ctx.lineCap = 'round';
       // Soft glow: widening layers, each fainter, added together.
       ctx.globalCompositeOperation = 'lighter';
-      for (const [scale, alpha] of HEAVY_GLOW) line(w * scale, color, alpha * fade);
+      for (const [scale, alpha] of HEAVY_GLOW) strokeLine(ctx, f.x, f.y, f.x2, f.y2, w * scale, color, alpha * fade);
       ctx.globalCompositeOperation = 'source-over';
-      line(w, color, 0.95 * fade);
-      line(w * 0.45 * flicker, palette.ace, fade);
+      strokeLine(ctx, f.x, f.y, f.x2, f.y2, w, color, 0.95 * fade);
+      strokeLine(ctx, f.x, f.y, f.x2, f.y2, w * 0.45 * flicker, palette.ace, fade);
+      ctx.lineCap = 'butt';
 
       // Muzzle flare: a soft halo, tapered rays of uneven length turning slowly, and a hot center.
       const a0 = Math.atan2(f.y2 - f.y, f.x2 - f.x);
@@ -221,7 +207,6 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
       ctx.beginPath();
       ctx.arc(f.x, f.y, r * 0.45 * flicker, 0, TAU);
       ctx.fill();
-      ctx.lineCap = 'butt';
     },
   },
   // A blade trail: the arc sweeps open behind the blade, then glows and fades. A soft fan marks
@@ -250,21 +235,13 @@ export const EFFECT_PAINTERS: EffectPainterRegistry = {
       ctx.stroke();
       // The blade trail, sized to the reach: additive glow around a solid body and a white core.
       ctx.lineCap = 'round';
-      const arc = (width: number, style: string, alpha: number) => {
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = style;
-        ctx.lineWidth = width;
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, r, a0, a1);
-        ctx.stroke();
-      };
       const w = f.r * (0.4 + 0.6 * fade);
       ctx.globalCompositeOperation = 'lighter';
-      arc(w * 0.36, color, 0.14 * fade);
-      arc(w * 0.22, color, 0.28 * fade);
+      strokeArc(ctx, f.x, f.y, r, a0, a1, w * 0.36, color, 0.14 * fade);
+      strokeArc(ctx, f.x, f.y, r, a0, a1, w * 0.22, color, 0.28 * fade);
       ctx.globalCompositeOperation = 'source-over';
-      arc(w * 0.1 + 1, color, 0.92 * fade);
-      arc(w * 0.04 + 0.8, palette.ace, fade);
+      strokeArc(ctx, f.x, f.y, r, a0, a1, w * 0.1 + 1, color, 0.92 * fade);
+      strokeArc(ctx, f.x, f.y, r, a0, a1, w * 0.04 + 0.8, palette.ace, fade);
       if (sweep < 1) {
         ctx.globalAlpha = 1;
         ctx.fillStyle = palette.ace;
