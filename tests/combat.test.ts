@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { launchShot, MAX_UNIT_RADIUS } from '../src/sim/attacks';
 import { ALLY, ENEMY } from '../src/sim/entities';
+import { ProjectileSystem } from '../src/sim/systems/ProjectileSystem';
 import { aceHit, addSoldier, ARMY_HIT, arena, loadTestCatalog } from './helpers';
 import { tm } from '../src/i18n';
 
@@ -85,6 +87,25 @@ describe('Combat', () => {
     expect(center.maxHp - center.hp).toBeCloseTo(40);
     expect(edge.maxHp - edge.hp).toBeCloseTo(20);
     expect(friend.hp).toBe(friend.maxHp);
+  });
+
+  it('keeps every unit and the ace within the radius grid queries pad by', () => {
+    for (const c of catalog.classes) expect(c.size / 2, c.id).toBeLessThanOrEqual(MAX_UNIT_RADIUS);
+    expect(catalog.battle.player.size / 2).toBeLessThanOrEqual(MAX_UNIT_RADIUS);
+  });
+
+  it('hits the ace with a shot just outside the old search pad, across a grid cell border', () => {
+    const world = arena(catalog);
+    const P = world.player!;
+    P.iframes = 0;
+    const cell = catalog.battle.world.cellSize;
+    P.x = cell + 1.5; // just east of a cell border
+    P.y = 1000;
+    world.grid.rebuild(world.units);
+    // Radius 5.5, 16 west of the ace (hit within 11 + 5.5), on the other side of the border.
+    launchShot(world, ENEMY, P.x - 16, P.y, Math.PI / 2, ARMY_HIT, { kind: 'bullet', speed: 1, dmg: 10, life: 1, r: 5.5 });
+    new ProjectileSystem().update(world, 1 / 60);
+    expect(P.hp).toBeLessThan(P.maxHp);
   });
 
   it('does nothing for a blast of no radius (no NaN damage)', () => {

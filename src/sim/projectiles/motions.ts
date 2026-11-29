@@ -11,12 +11,11 @@ import {
 } from '../entities';
 import { aimAhead } from '../ai/aim';
 import { knockBack } from '../ai/knockback';
-import { stunBlast } from '../attacks';
+import { MAX_UNIT_RADIUS, stunBlast } from '../attacks';
 import { noteBlockedHit } from '../dodge';
 import type { World } from '../World';
 
 const OUT_OF_BOUNDS = 60;
-const HIT_SEARCH_PAD = 14;
 
 /**
  * How one kind of projectile moves and resolves each step.
@@ -194,13 +193,9 @@ function firstHit(world: World, p: FlyingShot, ox: number, oy: number): Unit | n
   s.l2 = s.sx * s.sx + s.sy * s.sy;
   s.best = null;
   s.bestT = 2;
-  world.grid.forEachInBox(
-    Math.min(ox, p.x) - HIT_SEARCH_PAD,
-    Math.min(oy, p.y) - HIT_SEARCH_PAD,
-    Math.max(ox, p.x) + HIT_SEARCH_PAD,
-    Math.max(oy, p.y) + HIT_SEARCH_PAD,
-    sweepVisit,
-  );
+  // A unit is hit within its radius plus the shot's, so search that far around the path.
+  const pad = MAX_UNIT_RADIUS + p.r;
+  world.grid.forEachInBox(Math.min(ox, p.x) - pad, Math.min(oy, p.y) - pad, Math.max(ox, p.x) + pad, Math.max(oy, p.y) + pad, sweepVisit);
   const best = s.best;
   s.world = s.p = s.best = null;
   return best;

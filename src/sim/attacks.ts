@@ -17,8 +17,11 @@ export interface Attacker {
   readonly team: Team;
 }
 
-/** Largest unit radius a line query must reach (the biggest class is about 20 across). */
-const MAX_UNIT_RADIUS = 12;
+/**
+ * Largest unit radius a grid query must reach beyond its hit distance: the ace is 22 across and the
+ * biggest class 19 (tests/combat.test.ts checks the data stays within it).
+ */
+export const MAX_UNIT_RADIUS = 12;
 
 export interface ArcSpec {
   /** Reach from the attacker. */
