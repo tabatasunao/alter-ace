@@ -19,8 +19,9 @@ function strike(world: World, P: Player, w: SniperWeapon, angle: number, first: 
   let y2 = P.y + Math.sin(angle) * w.range;
   if (first) {
     const line = soldiersOnLine(world, P, angle, w.range);
+    // `first` is on the line (the beam is aimed at it); [first] only guards a stale grid.
     const start = line.indexOf(first);
-    const queue = start >= 0 ? line.slice(start) : [first, ...line.filter((u) => Math.hypot(u.x - P.x, u.y - P.y) > Math.hypot(first.x - P.x, first.y - P.y))];
+    const queue = start >= 0 ? line.slice(start) : [first];
     let dmg = w.dmg;
     for (const u of queue) {
       if (!u.alive) continue;
