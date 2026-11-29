@@ -1,0 +1,32 @@
+/** The parts of a `KeyboardEvent` the key rules read. */
+export interface KeyPress {
+  /** `KeyboardEvent.key`, lowercased (' ' is Space). */
+  readonly key: string;
+  readonly ctrlKey?: boolean;
+  readonly altKey?: boolean;
+  readonly metaKey?: boolean;
+}
+
+/** Named keys (besides printable characters) that count as a deliberate "go on". */
+const SKIP_NAMED = new Set(['enter', 'escape', 'backspace', 'delete', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
+
+/** Whether Ctrl, Alt or Meta is held: the press belongs to the browser or the system (Ctrl+R, Alt+Tab). */
+export function withSystemModifier(p: KeyPress): boolean {
+  return !!(p.ctrlKey || p.altKey || p.metaKey);
+}
+
+/**
+ * Whether a key press skips ahead (the launch sequence, the wait before the result card): a printable
+ * key, Enter, Esc, Backspace, Delete or an arrow, with no Ctrl, Alt or Meta held. Modifier keys on
+ * their own, Tab, function keys and media or browser keys do not.
+ */
+export function isSkipKey(p: KeyPress): boolean {
+  return !withSystemModifier(p) && (p.key.length === 1 || SKIP_NAMED.has(p.key));
+}
+
+/** What a key press does on the result card: Space or Enter sorties again, Esc goes back, anything else nothing. */
+export function resultKeyAction(p: KeyPress): 'confirm' | 'back' | null {
+  if (withSystemModifier(p)) return null;
+  if (p.key === 'escape') return 'back';
+  return p.key === 'enter' || p.key === ' ' ? 'confirm' : null;
+}

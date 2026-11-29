@@ -265,7 +265,7 @@ export class App implements CommandSink {
     if (this.launchView.running) return 'launch';
     const w = this.world;
     if (!w || w.isDemo) return 'menu';
-    if (w.status.over) return 'ended';
+    if (w.status.over) return this.resultShown ? 'result' : 'ended';
     return w.status.paused ? 'paused' : 'playing';
   }
 

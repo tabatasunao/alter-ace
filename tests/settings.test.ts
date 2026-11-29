@@ -95,8 +95,10 @@ describe('keyboard flow', () => {
       back: vi.fn(),
     } satisfies CommandSink;
     const input = new KeyboardInput(sink, () => new KeyMap(keys, AIM_KEYS), target);
-    const press = (key: string, repeat = false) => handlers.keydown!({ key, repeat, target: null, preventDefault: () => {} });
-    return { sink, state, input, press, handlers };
+    const prevented: string[] = [];
+    const press = (key: string, repeat = false, mods: { ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean } = {}) =>
+      handlers.keydown!({ key, repeat, target: null, ...mods, preventDefault: () => prevented.push(key) });
+    return { sink, state, input, press, handlers, prevented };
   }
 
   it('launches from the hangar with Enter or Space', () => {
@@ -109,7 +111,7 @@ describe('keyboard flow', () => {
     expect(sink.dash).not.toHaveBeenCalled();
   });
 
-  it('after a sortie, Esc goes back and any other key confirms; held keys do nothing', () => {
+  it('after a sortie, before the result card, Esc goes back and a skip key confirms; held keys do nothing', () => {
     const { sink, press } = rig('ended');
     press('x');
     press(' ');
@@ -118,6 +120,39 @@ describe('keyboard flow', () => {
     expect(sink.confirm).toHaveBeenCalledTimes(2);
     expect(sink.back).toHaveBeenCalledTimes(1);
     expect(sink.togglePause).not.toHaveBeenCalled();
+  });
+
+  it('ignores modifier, Tab, function and media keys and system shortcuts when skipping ahead', () => {
+    for (const mode of ['ended', 'launch'] as const) {
+      const { sink, press, prevented } = rig(mode);
+      for (const key of ['Alt', 'Control', 'Shift', 'Meta', 'Tab', 'F5', 'AudioVolumeUp', 'MediaPlayPause', 'CapsLock', 'Dead', 'Process']) press(key);
+      press('r', false, { ctrlKey: true });
+      press('Tab', false, { altKey: true });
+      press('Escape', false, { metaKey: true });
+      expect(sink.confirm, mode).not.toHaveBeenCalled();
+      expect(sink.back, mode).not.toHaveBeenCalled();
+      expect(prevented, mode).toEqual([]);
+      press('Enter');
+      expect(sink.confirm, mode).toHaveBeenCalledTimes(1);
+    }
+    const { sink, press } = rig('launch');
+    press('Escape');
+    expect(sink.confirm).toHaveBeenCalledTimes(1);
+    expect(sink.back).not.toHaveBeenCalled();
+  });
+
+  it('on the result card, only Space or Enter sorties again and Esc goes back', () => {
+    const { sink, press, prevented } = rig('result');
+    for (const key of ['x', 'Alt', 'Tab', 'Shift', 'F5', 'w', 'ArrowUp']) press(key);
+    press('Enter', false, { altKey: true });
+    expect(sink.confirm).not.toHaveBeenCalled();
+    expect(prevented).toEqual([]);
+    press(' ');
+    press('Enter');
+    press('Enter', true);
+    press('Escape');
+    expect(sink.confirm).toHaveBeenCalledTimes(2);
+    expect(sink.back).toHaveBeenCalledTimes(1);
   });
 
   it('leaves keys to the options card while it is open', () => {

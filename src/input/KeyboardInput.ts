@@ -2,6 +2,7 @@ import { clamp, type Point } from '../core/math';
 import type { MoveInput } from '../sim/input';
 import type { CommandSink } from './commands';
 import type { KeyMap } from './keymap';
+import { isSkipKey, resultKeyAction, type KeyPress } from './keys';
 
 const ZOOM_STEP = 1.15;
 
@@ -12,8 +13,10 @@ function onControl(target: EventTarget | null): boolean {
 
 /**
  * Keyboard: held movement keys feed MoveInput; other keys become commands through the current
- * key map. In the hangar, Enter or Space launches; after a sortie, any key shows the result, then
- * Space or Enter sorties again and Esc returns to the hangar.
+ * key map. In the hangar, Enter or Space launches. During the launch sequence, and after a sortie
+ * before the result card, a skip key (`isSkipKey`: not a modifier, Tab, function or media key)
+ * skips ahead; after a sortie Esc goes back. On the result card Space or Enter sorties again and
+ * Esc returns to the hangar; other keys are left to the page (Tab reaches the card's buttons).
  */
 export class KeyboardInput implements MoveInput {
   private readonly held = new Set<string>();
@@ -70,18 +73,20 @@ export class KeyboardInput implements MoveInput {
       }
       return;
     }
-    if (mode === 'launch') {
-      // Any key skips the launch sequence.
-      if (!e.repeat) {
-        e.preventDefault();
-        this.sink.confirm();
-      }
+    const press: KeyPress = { key: k, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey };
+    if (mode === 'launch' || mode === 'ended') {
+      if (e.repeat || !isSkipKey(press)) return;
+      e.preventDefault();
+      if (mode === 'ended' && k === 'escape') this.sink.back();
+      else this.sink.confirm();
       return;
     }
-    if (mode === 'ended') {
-      if (e.repeat) return;
+    if (mode === 'result') {
+      // A focused button handles its own Enter and Space.
+      const act = e.repeat ? null : resultKeyAction(press);
+      if (!act || (act === 'confirm' && onControl(e.target))) return;
       e.preventDefault();
-      if (k === 'escape') this.sink.back();
+      if (act === 'back') this.sink.back();
       else this.sink.confirm();
       return;
     }

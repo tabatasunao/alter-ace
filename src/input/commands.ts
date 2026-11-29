@@ -1,5 +1,5 @@
-/** What input should do right now. */
-export type InputMode = 'menu' | 'options' | 'launch' | 'playing' | 'paused' | 'ended';
+/** What input should do right now. `ended`: the sortie is over, before the result card; `result`: the card is up. */
+export type InputMode = 'menu' | 'options' | 'launch' | 'playing' | 'paused' | 'ended' | 'result';
 
 /** Receiver of player commands from any input device. The App implements it. */
 export interface CommandSink {
