@@ -1,4 +1,5 @@
 import type { ShotUnitWeapon } from '../../../../data/types';
+import { spreadAngle } from '../../../attacks';
 import { closeLead, closeness, closeSpread, leadAngle } from '../../aim';
 import { launchUnitShot } from '../unitShot';
 import type { UnitWeaponBehavior } from '../UnitWeaponBehavior';
@@ -17,8 +18,7 @@ export const shot: UnitWeaponBehavior<ShotUnitWeapon> = {
     const spread = closeSpread(w.spread, k, close);
     const life = (w.range * world.catalog.battle.ai.shotRangeFactor) / w.speed;
     for (let i = 0, n = w.pellets ?? 1; i < n; i++) {
-      const a = aim + (world.random.next() - 0.5) * 2 * spread;
-      launchUnitShot(world, u, w, a, {
+      launchUnitShot(world, u, w, spreadAngle(world, aim, spread), {
         kind: w.projectile,
         speed: w.speed,
         life,

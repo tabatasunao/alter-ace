@@ -1,8 +1,38 @@
 import { knockBack } from './ai/knockback';
-import type { Player, Soldier, Unit } from './entities';
+import { arcSlash } from './attacks';
+import type { Hit, Player, Soldier, Tone, Unit } from './entities';
 import { kick } from './impact';
 import type { World } from './World';
 import { msg } from './messages';
+
+/** The parts of a saber (ace or unit weapon) that shape its slash. */
+export interface SaberArc {
+  readonly slash: number;
+  readonly arcHalfAngle: number;
+  readonly closeRange: number;
+}
+
+/**
+ * A saber slash (arcSlash) from `a` along `angle` for `dmg`, where blade meets blade: the ace's
+ * slash clashes with a unit swinging its own saber, and a unit's slash clashes with the ace when
+ * `aceBladeOut`. Returns how many units it cut.
+ */
+export function saberSlash(world: World, a: Player | Soldier, angle: number, w: SaberArc, dmg: number, hit: Hit, tone: Tone, aceBladeOut = false): number {
+  const spec = { reach: w.slash, half: w.arcHalfAngle, closeRange: w.closeRange, dmg };
+  const parry =
+    a.kind === 'player'
+      ? (u: Unit) => {
+          if (!swingingBlade(u)) return false;
+          clash(world, a, u);
+          return true;
+        }
+      : (u: Unit) => {
+          if (u.kind !== 'player' || !aceBladeOut) return false;
+          clash(world, u, a);
+          return true;
+        };
+  return arcSlash(world, a, angle, spec, hit, tone, parry);
+}
 
 /** Whether a unit is swinging a saber right now (a saber lunge in progress). */
 export function swingingBlade(u: Unit): u is Soldier {

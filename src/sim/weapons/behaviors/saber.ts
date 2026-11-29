@@ -1,6 +1,6 @@
 import type { SaberWeapon } from '../../../data/types';
 import { arcSlash } from '../../attacks';
-import { clash, swingingBlade } from '../../clash';
+import { saberSlash } from '../../clash';
 import { aceHit } from '../../entities';
 import { kick } from '../../impact';
 import type { WeaponBehavior } from '../WeaponBehavior';
@@ -18,18 +18,12 @@ export const saber: WeaponBehavior<SaberWeapon> = {
     const distance = Math.hypot(t.x - P.x, t.y - P.y);
     const go = Math.max(0, distance - w.stopDistance);
     const duration = w.lungeDuration;
-    const spec = { reach: w.slash, half: w.arcHalfAngle, closeRange: w.closeRange, dmg: w.dmg };
     P.lunge = {
       remaining: duration,
       vx: (Math.cos(angle) * go) / duration,
       vy: (Math.sin(angle) * go) / duration,
       onArrive: () => {
-        const parry = (u: Parameters<typeof swingingBlade>[0]) => {
-          if (!swingingBlade(u)) return false;
-          clash(world, P, u);
-          return true;
-        };
-        if (arcSlash(world, P, angle, spec, aceHit(w), 'ace', parry) > 0) kick(world, world.catalog.battle.impact.slash);
+        if (saberSlash(world, P, angle, w, w.dmg, aceHit(w), 'ace') > 0) kick(world, world.catalog.battle.impact.slash);
       },
     };
     P.iframes = Math.max(P.iframes, w.iframes);

@@ -132,6 +132,11 @@ export function lineStrike(world: World, a: Attacker, angle: number, s: LineSpec
   return hits;
 }
 
+/** `angle` turned by a random amount within ±`spread` radians: a shot's scatter. */
+export function spreadAngle(world: World, angle: number, spread: number): number {
+  return angle + (world.random.next() - 0.5) * 2 * spread;
+}
+
 /** Angle offset of shot `i` of `n` spread evenly across `fan` radians (0 for a single shot). */
 export function fanOffset(i: number, n: number, fan: number): number {
   return n > 1 ? (i / (n - 1) - 0.5) * fan : 0;

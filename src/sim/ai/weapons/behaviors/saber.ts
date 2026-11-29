@@ -1,8 +1,7 @@
 import { clamp } from '../../../../core/math';
 import type { SaberUnitWeapon } from '../../../../data/types';
 import { aceChargeDelay } from '../../aceCharges';
-import { arcSlash } from '../../../attacks';
-import { clash } from '../../../clash';
+import { saberSlash } from '../../../clash';
 import { holdsBlade } from '../../../weapons/capabilities';
 import { armyHit, unitTone, type SightLine, type Soldier, type Unit, type UnitAction } from '../../../entities';
 import type { World } from '../../../World';
@@ -58,12 +57,8 @@ function lunge(world: World, u: Soldier, w: SaberUnitWeapon, angle: number, dist
   return new Glide(world, u, angle, go, time, true, () => {
     const tone = unitTone(u);
     if (move.trail) world.addFx({ type: 'line', x: x0, y: y0, x2: u.x, y2: u.y, tone, width: u.size * 0.5, t: 0, life: 0.3 });
-    const parry = (t: Unit) => {
-      if (t.kind !== 'player' || !holdsBlade(t)) return false;
-      clash(world, t, u);
-      return true;
-    };
-    arcSlash(world, u, angle, { reach: w.slash, half: w.arcHalfAngle, closeRange: w.closeRange, dmg: move.dmg }, armyHit(u, w), tone, parry);
+    const P = world.player;
+    saberSlash(world, u, angle, w, move.dmg, armyHit(u, w), tone, !!P && holdsBlade(P));
     const r = w.retreat;
     return r ? new Glide(world, u, angle + Math.PI, r.distance, r.time, false) : null;
   });

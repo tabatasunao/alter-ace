@@ -1,6 +1,7 @@
 import type { ShotgunWeapon } from '../../../data/types';
 import { kick } from '../../impact';
-import { firePlayerShot, spreadAngle } from '../playerShot';
+import { spreadAngle } from '../../attacks';
+import { firePlayerShot } from '../playerShot';
 import { burstAngle, type WeaponBehavior } from '../WeaponBehavior';
 
 /**

@@ -50,8 +50,3 @@ export function firePlayerShot(world: World, P: Player, w: ShotWeapon, angle: nu
     knock: o.knock ?? null,
   });
 }
-
-/** Random angle offset in ±spread. */
-export function spreadAngle(world: World, angle: number, spread: number): number {
-  return angle + (world.random.next() - 0.5) * 2 * spread;
-}
