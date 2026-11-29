@@ -65,6 +65,15 @@ describe('Full Arms charge from damage and near misses', () => {
     expect(P.releaseCharge).toBeCloseTo(charge.graze.perLine);
   });
 
+  it('gives a line attack that hits the ace no near-miss charge, even when it hits with its outer width', () => {
+    const { world, P, charge } = setup();
+    const width = 28;
+    const offset = P.size / 2 + width * 0.75; // inside the hit band, outside half the width
+    lineStrike(world, { x: P.x - 300, y: P.y + offset, team: ENEMY }, 0, { range: 900, width, dmg: 50, lineWidth: 22 }, HIT, 'enemy');
+    expect(P.hp).toBeLessThan(P.maxHp);
+    expect(P.releaseCharge).toBeCloseTo((world.stats.dmgTaken / P.maxHp) * charge.perHpTaken);
+  });
+
   it('does not charge while Full Arms runs', () => {
     const { world, P, run, shotPast, charge } = setup();
     P.release = { elapsed: 0, duration: 3, killsAtStart: 0 };

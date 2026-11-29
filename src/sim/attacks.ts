@@ -125,8 +125,8 @@ export function lineStrike(world: World, a: Attacker, angle: number, s: LineSpec
   if (P?.alive && P.team !== a.team) {
     const d = segmentDistance(P.x, P.y, a.x, a.y, x2, y2);
     if (s.width >= beam.minWidth && d < beam.range) kick(world, beam, 1 - d / beam.range);
-    // A line that misses the ace by a little is a near miss.
-    const edge = d - s.width / 2 - P.size / 2;
+    // A line that misses the ace by a little is a near miss (measured like the hit: `width` each side).
+    const edge = d - s.width - P.size / 2;
     if (edge > 0) noteGraze(world, P, edge, 'line');
   }
   return hits;
