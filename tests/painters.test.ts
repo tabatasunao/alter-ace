@@ -1,12 +1,15 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { RailWeapon, SniperWeapon } from '../src/data/types';
 import { shakeOffset } from '../src/render/impactView';
 import { recolorTone, withAlpha } from '../src/render/palette';
-import { EFFECT_PAINTERS, type EffectPainter } from '../src/render/painters/effectPainters';
+import { CANVAS_TEXT_KEYS, EFFECT_PAINTERS, type EffectPainter } from '../src/render/painters/effectPainters';
 import { SHOT_LOOKS, type ShotPass } from '../src/render/painters/shotPainters';
 import { UNIT_PAINTERS } from '../src/render/painters/unitPainters';
 import { createWeaponOverlays, type WeaponOverlay } from '../src/render/painters/weaponOverlays';
-import { ALLY, ENEMY, type Effect, type EffectType, type Projectile, type ProjectileKind } from '../src/sim/entities';
+import { ALLY, ENEMY, type Effect, type EffectType, type HitResult, type Projectile, type ProjectileKind } from '../src/sim/entities';
 import { newImpactState } from '../src/sim/impact';
 import { msg } from '../src/sim/messages';
 import { battlePipeline } from '../src/sim/pipelines';
@@ -162,6 +165,21 @@ describe('weapon overlays', () => {
       const ctx = expectClean((c) => overlay.target!(c.asContext, slot, P, target, palette));
       expect(ctx.drawCalls > 0).toBe(k > 0);
     }
+  });
+});
+
+describe('canvas text keys', () => {
+  it('cover every callout the sim emits and every hit label', () => {
+    const sim = fileURLToPath(new URL('../src/sim', import.meta.url));
+    const emitted = new Set<string>();
+    for (const file of readdirSync(sim, { recursive: true }) as string[]) {
+      if (!file.endsWith('.ts')) continue;
+      for (const m of readFileSync(join(sim, file), 'utf8').matchAll(/['"](callout\.\w+)['"]/g)) emitted.add(m[1]!);
+    }
+    expect(emitted.size).toBeGreaterThan(0);
+    for (const key of emitted) expect(CANVAS_TEXT_KEYS).toContain(key);
+    const results: readonly HitResult[] = ['critical', 'resisted', 'shielded', 'exposed'];
+    for (const r of results) expect(CANVAS_TEXT_KEYS).toContain(`hit.${r}`);
   });
 });
 

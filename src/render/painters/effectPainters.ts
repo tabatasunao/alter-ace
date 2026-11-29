@@ -2,7 +2,7 @@ import { TAU } from '../../core/math';
 import type { Effect, EffectType, HitResult } from '../../sim/entities';
 import { nearView, segmentNearView, type ViewBounds } from '../layers';
 import { withAlpha, type Palette } from '../palette';
-import { t, tm } from '../../i18n';
+import { keysStartingWith, t, tm } from '../../i18n';
 import { strokeArc, strokeLine } from './paths';
 
 /**
@@ -21,8 +21,11 @@ export interface EffectPainter<E extends Effect = Effect> {
 const MARKER_TIME = 0.3;
 /** Translation keys of the hit labels. */
 const HIT_LABELS: Readonly<Record<HitResult, string>> = { critical: 'hit.critical', resisted: 'hit.resisted', shielded: 'hit.shielded', exposed: 'hit.exposed' };
-/** Every translated word drawn on the canvas (hit labels and callouts), for preloading their glyphs. */
-export const CANVAS_TEXT_KEYS: readonly string[] = [...Object.values(HIT_LABELS), 'callout.fullArmsReady', 'callout.dodge', 'callout.clash', 'callout.kills'];
+/**
+ * Every translated word drawn on the canvas, for preloading their glyphs: the hit labels (`hit.*`)
+ * and the callouts the sim emits (`callout.*`), read from the string table.
+ */
+export const CANVAS_TEXT_KEYS: readonly string[] = keysStartingWith('hit.', 'callout.');
 
 /**
  * How far past their line or point effects draw, for culling. The slug: its muzzle ring (82) and
