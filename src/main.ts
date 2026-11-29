@@ -7,6 +7,7 @@ import { LocalStorageSettingsStore } from './game/settings';
 import { findMissingSounds } from './audio/registryCheck';
 import { findMissingPainters } from './render/registryCheck';
 import { findMissingSimImplementations } from './sim/registryCheck';
+import { showFatalError } from './ui/dom';
 // CJK fonts, split into character slices the browser loads only when a page needs them.
 import '@fontsource-variable/m-plus-1-code/wght.css';
 import '@fontsource-variable/noto-sans-sc/wght.css';
@@ -57,8 +58,5 @@ async function boot(): Promise<void> {
 
 boot().catch((err: unknown) => {
   console.error(err);
-  const box = document.createElement('div');
-  box.className = 'fatal-error';
-  box.textContent = `ALTER failed to start.\n\n${err instanceof Error ? err.message : String(err)}`;
-  document.body.appendChild(box);
+  showFatalError('ALTER failed to start.', err);
 });

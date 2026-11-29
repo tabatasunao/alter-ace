@@ -47,3 +47,11 @@ export function escapeHtml(text: string): string {
 export function kbdHtml(labels: readonly string[]): string {
   return labels.map((l) => `<kbd>${escapeHtml(l)}</kbd>`).join('');
 }
+
+/** The full-screen error box (boot failure, or a game that keeps failing): `title`, then the error's message. */
+export function showFatalError(title: string, err: unknown): void {
+  const box = document.createElement('div');
+  box.className = 'fatal-error';
+  box.textContent = `${title}\n\n${err instanceof Error ? err.message : String(err)}`;
+  document.body.appendChild(box);
+}

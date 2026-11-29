@@ -26,7 +26,7 @@ Dependencies point downward only. `src/sim` does not import `render`, `ui`, `inp
 
 ## One frame
 
-`GameLoop` (requestAnimationFrame) → `TimeStepper.advance` → `Simulation.step(world, dt)` runs the systems in pipeline order → `CanvasRenderer.render(world)` runs the layers → `HudView.update(world)`.
+`GameLoop` (requestAnimationFrame) → `TimeStepper.advance` → `Simulation.step(world, dt)` runs the systems in pipeline order → `CanvasRenderer.render(world)` runs the layers → `HudView.update(world)`. The next frame is requested even when a frame throws: the first failure is logged, and a frame that fails 30 times in a row shows the error box.
 
 `Simulation.step` honors `world.impact`: during hit-stop it runs only systems with `duringFreeze` (`EffectSystem`, `ImpactSystem`, the camera systems); during slow motion it scales `dt`. Input commands arrive between steps, after `CleanupSystem` has compacted `world.units`, so `PlayerCommands` rebuilds the spatial grid before a command that queries it.
 

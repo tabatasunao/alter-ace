@@ -37,7 +37,7 @@ import type { World } from '../sim/World';
 import { BannerView } from '../ui/BannerView';
 import { LaunchView } from '../ui/LaunchView';
 import { CANVAS_TEXT_KEYS } from '../render/painters/effectPainters';
-import { byId } from '../ui/dom';
+import { byId, showFatalError } from '../ui/dom';
 import { HangarView } from '../ui/HangarView';
 import { KeyPromptView, type KeyPrompt, type StageCount } from '../ui/KeyPromptView';
 import { MissionFlashView } from '../ui/MissionFlashView';
@@ -225,6 +225,11 @@ export class App implements CommandSink {
       new VariableStep(this.catalog.battle.timing.maxFrameDt),
       (dt) => this.update(dt),
       () => this.render(),
+      (err, fatal) => {
+        // The first failing frame is logged and the game goes on; a frame that keeps failing shows the error box.
+        if (fatal) showFatalError('ALTER stopped with an error.', err);
+        else console.error('[frame]', err);
+      },
     );
   }
 
