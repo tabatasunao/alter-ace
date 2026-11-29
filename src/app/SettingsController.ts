@@ -13,6 +13,9 @@ import type { LanguagePicker } from '../ui/LanguagePicker';
 import type { PauseView } from '../ui/PauseView';
 import type { SoundControlView } from '../ui/SoundControlView';
 
+/** A change is saved once the settings have stayed put this long (a slider drag is many changes). */
+export const SAVE_DELAY_MS = 400;
+
 /** What the settings apply to. */
 export interface SettingsTargets {
   readonly renderer: Pick<CanvasRenderer, 'setPalette' | 'setFeel' | 'previewFeel'>;
@@ -35,6 +38,8 @@ export class SettingsController {
   /** The key bindings the key map and key lists were last built from (JSON). */
   private appliedKeys = '';
   private targets: SettingsTargets | null = null;
+  /** The pending save (0: none). */
+  private saveTimer: ReturnType<typeof setTimeout> | 0 = 0;
 
   constructor(
     private readonly store: SettingsStore,
@@ -43,6 +48,11 @@ export class SettingsController {
     this.current = sanitizeSettings(store.load(), catalog().loadout.slots);
     this.map = this.buildKeyMap();
     setLocale(this.wantedLocale());
+    // A change still waiting to be saved is saved when the page goes away or into the background.
+    globalThis.addEventListener?.('pagehide', () => this.flush());
+    globalThis.addEventListener?.('visibilitychange', () => {
+      if (document.hidden) this.flush();
+    });
   }
 
   get settings(): Settings {
@@ -60,14 +70,26 @@ export class SettingsController {
     this.apply();
   }
 
-  /** Takes changed settings: cleans, saves and applies them. `preview` flashes the new screen feel. */
+  /**
+   * Takes changed settings: cleans and applies them at once, and saves them `SAVE_DELAY_MS` after
+   * the last change. `preview` flashes the new screen feel.
+   */
   change(settings: Settings, preview: boolean): void {
     const sfx = this.current.sfx;
     this.current = unmuteOnVolumeChange(this.current, sanitizeSettings(settings, this.catalog().loadout.slots));
-    this.store.save(this.current);
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => this.flush(), SAVE_DELAY_MS);
     this.apply();
     if (preview) this.targets?.renderer.previewFeel();
     if (this.current.sfx !== sfx) this.targets?.audio.play('uiSelect'); // a sample at the new volume
+  }
+
+  /** Saves a change still waiting to be saved, now. */
+  flush(): void {
+    if (!this.saveTimer) return;
+    clearTimeout(this.saveTimer);
+    this.saveTimer = 0;
+    this.store.save(this.current);
   }
 
   /** New tuning data: re-cleans the settings for it (the hardpoint count may differ) and applies them. */

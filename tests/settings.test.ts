@@ -4,6 +4,7 @@ import type { CommandSink, InputMode } from '../src/input/commands';
 import { KeyboardInput } from '../src/input/KeyboardInput';
 import { KeyMap, keyLabel } from '../src/input/keymap';
 import { keyOf } from '../src/input/keys';
+import { SAVE_DELAY_MS, SettingsController } from '../src/app/SettingsController';
 import { PlayerCommands } from '../src/sim/PlayerCommands';
 import { arena, loadTestCatalog } from './helpers';
 
@@ -50,6 +51,31 @@ describe('settings', () => {
     expect(b.dash).toEqual([' ', 'k']);
     expect(rebind(b, 'dash', 0, null).dash).toEqual(['k']);
     expect(rebind(b, 'dash', 0, 'j').dash).toEqual(['j', 'k']);
+  });
+});
+
+describe('settings controller', () => {
+  it('applies every change at once and saves once the changes stop', () => {
+    vi.useFakeTimers();
+    try {
+      const catalog = loadTestCatalog();
+      const store = { load: () => null, save: vi.fn() };
+      const c = new SettingsController(store, () => catalog);
+      for (const sfx of [0.1, 0.2, 0.3]) c.change({ ...c.settings, sfx }, false);
+      expect(c.settings.sfx).toBe(0.3);
+      expect(store.save).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(SAVE_DELAY_MS);
+      expect(store.save).toHaveBeenCalledTimes(1);
+      expect(store.save.mock.calls[0]![0].sfx).toBe(0.3);
+      c.change({ ...c.settings, music: 0.25 }, false);
+      c.flush();
+      c.flush();
+      expect(store.save).toHaveBeenCalledTimes(2);
+      vi.advanceTimersByTime(SAVE_DELAY_MS);
+      expect(store.save).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

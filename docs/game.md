@@ -149,7 +149,7 @@ The pause card lists the main keys and has **Resume**, **Restart sortie** (a new
 
 ## Options
 
-Options open from the hangar and from the pause card. Every change applies at once and is saved in the browser. **Reset to defaults** restores every setting on the card; the language and mute are unchanged.
+Options open from the hangar and from the pause card. Every change applies at once and is saved in the browser 0.4 s after the last change (at once when the page is closed or hidden). **Reset to defaults** restores every setting on the card; the language and mute are unchanged.
 
 | Setting | Values | Effect |
 | --- | --- | --- |
