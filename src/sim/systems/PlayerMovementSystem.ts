@@ -1,4 +1,5 @@
 import type { MoveInput } from '../input';
+import { advanceMotion } from '../motion';
 import { movementModelFor } from '../movement/registry';
 import { statMul } from '../statuses';
 import { activePlayer, type System } from '../System';
@@ -30,9 +31,9 @@ export class PlayerMovementSystem implements System {
 
     if (P.dash) {
       const dash = P.dash;
-      dash.remaining -= dt;
-      P.x += dash.vx * dt;
-      P.y += dash.vy * dt;
+      const t = advanceMotion(dash, dt);
+      P.x += dash.vx * t;
+      P.y += dash.vy * t;
       world.addFx({ type: 'ghost', x: P.x, y: P.y, t: 0, life: 0.22 });
       if (dash.remaining <= 0) {
         P.dash = null;
@@ -40,9 +41,9 @@ export class PlayerMovementSystem implements System {
       }
     } else if (P.lunge) {
       const lunge = P.lunge;
-      lunge.remaining -= dt;
-      P.x += lunge.vx * dt;
-      P.y += lunge.vy * dt;
+      const t = advanceMotion(lunge, dt);
+      P.x += lunge.vx * t;
+      P.y += lunge.vy * t;
       world.addFx({ type: 'ghost', x: P.x, y: P.y, t: 0, life: 0.16 });
       if (lunge.remaining <= 0) {
         P.lunge = null;
@@ -57,10 +58,9 @@ export class PlayerMovementSystem implements System {
     // A Shotgun jolt: a fixed shove that ends abruptly, on top of whatever else moved the ace.
     if (P.jolt) {
       const j = P.jolt;
-      const step = Math.min(dt, j.remaining);
-      P.x += j.vx * step;
-      P.y += j.vy * step;
-      j.remaining -= dt;
+      const t = advanceMotion(j, dt);
+      P.x += j.vx * t;
+      P.y += j.vy * t;
       if (j.remaining <= 0) P.jolt = null;
     }
 

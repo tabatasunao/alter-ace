@@ -5,6 +5,7 @@ import { saberSlash } from '../../../clash';
 import { holdsBlade } from '../../../weapons/capabilities';
 import { armyHit, unitTone, type SightLine, type Soldier, type Unit, type UnitAction } from '../../../entities';
 import type { World } from '../../../World';
+import { advanceMotion } from '../../../motion';
 import { moveUnit } from '../../unitMotion';
 import type { UnitWeaponBehavior } from '../UnitWeaponBehavior';
 
@@ -72,7 +73,8 @@ function lunge(world: World, u: Soldier, w: SaberUnitWeapon, angle: number, dist
 class Glide implements UnitAction {
   readonly holdsAI = true;
   readonly sightLine = null;
-  private remaining: number;
+  /** Seconds of the move left (advanceMotion runs it down). */
+  remaining: number;
   private readonly vx: number;
   private readonly vy: number;
 
@@ -92,8 +94,7 @@ class Glide implements UnitAction {
 
   step(dt: number): boolean {
     // The last step covers only what is left, so the move ends exactly `distance` away.
-    moveUnit(this.world, this.u, this.vx, this.vy, Math.min(dt, this.remaining));
-    this.remaining -= dt;
+    moveUnit(this.world, this.u, this.vx, this.vy, advanceMotion(this, dt));
     if (this.remaining > 0) return false;
     this.u.vx = this.u.vy = 0;
     const next = this.onArrive?.() ?? null;
