@@ -99,6 +99,11 @@ export class HudView {
     this.root.hidden = true;
   }
 
+  /** The tutorial's layout (no allied force panel; the objective line above the hardpoints). */
+  setTutorial(on: boolean): void {
+    this.root.classList.toggle('tutorial', on);
+  }
+
   /** Builds the hardpoint and aim mode buttons for this battle. */
   build(world: World): void {
     const P = world.player!;
@@ -131,8 +136,8 @@ export class HudView {
       b.tabIndex = -1;
       b.className = 'aim-btn';
       b.innerHTML = `<span class="k">${mode.key}</span>`;
-      b.appendChild(document.createTextNode(mode.name));
-      b.title = mode.desc;
+      b.appendChild(document.createTextNode(dataText.aimName(mode)));
+      b.title = dataText.aimDesc(mode);
       b.addEventListener('click', () => this.sink.setAimIndex(i));
       this.el.aimGrid.appendChild(b);
       return b;
@@ -232,9 +237,9 @@ export class HudView {
     } else if (ready) {
       const r = world.catalog.battle.player.superRelease.charge.closeRadius;
       let close = 0;
-      for (const u of world.units) {
-        if (u.team === ENEMY && u.kind === 'soldier' && u.alive && Math.abs(u.x - P.x) <= r && Math.hypot(u.x - P.x, u.y - P.y) <= r) close++;
-      }
+      world.grid.eachNear(P.x, P.y, r, (u) => {
+        if (u.team === ENEMY && u.kind === 'soldier' && u.alive && Math.hypot(u.x - P.x, u.y - P.y) <= r) close++;
+      });
       const key = `<span class="ck"> · ${escapeHtml(this.keys().label('release'))}</span>`;
       text = close > 0 ? `${t('hud.fullArms')}${key} · ${t('hud.close', { n: close })}` : `${t('hud.fullArmsReady')}${key}`;
     } else {

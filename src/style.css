@@ -42,9 +42,9 @@
 :root:lang(zh){--font-cjk:"Noto Sans SC Variable","M PLUS 1 Code Variable","Nanum Gothic Coding"}
 :root:lang(ko){--font-cjk:"Nanum Gothic Coding","M PLUS 1 Code Variable","Noto Sans SC Variable"}
 /* CJK text: no wide letter-spacing or forced capitals on labels. */
-:root:lang(ja) :is(.eyebrow,.block h2,.btn,.chip,.hbtn,.acol,.arow,.presets,.aname,.opt-group h3,.stats dt,.wkills h3,.force .fl,.clock .kills,.aim-head,.slot .k,.tag,.seg button,.btn-mini,.guide summary),
-:root:lang(zh) :is(.eyebrow,.block h2,.btn,.chip,.hbtn,.acol,.arow,.presets,.aname,.opt-group h3,.stats dt,.wkills h3,.force .fl,.clock .kills,.aim-head,.slot .k,.tag,.seg button,.btn-mini,.guide summary),
-:root:lang(ko) :is(.eyebrow,.block h2,.btn,.chip,.hbtn,.acol,.arow,.presets,.aname,.opt-group h3,.stats dt,.wkills h3,.force .fl,.clock .kills,.aim-head,.slot .k,.tag,.seg button,.btn-mini,.guide summary){letter-spacing:.04em}
+:root:lang(ja) :is(.eyebrow,.block h2,.btn,.chip,.hbtn,.arow,.presets,.aname,.opt-group h3,.stats dt,.wkills h3,.force .fl,.clock .kills,.aim-head,.slot .k,.tag,.seg button,.btn-mini,.guide summary),
+:root:lang(zh) :is(.eyebrow,.block h2,.btn,.chip,.hbtn,.arow,.presets,.aname,.opt-group h3,.stats dt,.wkills h3,.force .fl,.clock .kills,.aim-head,.slot .k,.tag,.seg button,.btn-mini,.guide summary),
+:root:lang(ko) :is(.eyebrow,.block h2,.btn,.chip,.hbtn,.arow,.presets,.aname,.opt-group h3,.stats dt,.wkills h3,.force .fl,.clock .kills,.aim-head,.slot .k,.tag,.seg button,.btn-mini,.guide summary){letter-spacing:.04em}
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%}

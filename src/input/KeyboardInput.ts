@@ -2,6 +2,7 @@ import { clamp, type Point } from '../core/math';
 import type { MoveInput } from '../sim/input';
 import type { CommandSink } from './commands';
 import type { KeyMap } from './keymap';
+import { isSkipKey, isSystemShortcut, keyOf, resultKeyAction, type KeyPress } from './keys';
 
 const ZOOM_STEP = 1.15;
 
@@ -12,11 +13,14 @@ function onControl(target: EventTarget | null): boolean {
 
 /**
  * Keyboard: held movement keys feed MoveInput; other keys become commands through the current
- * key map. In the hangar, Enter or Space launches; after a sortie, any key shows the result, then
- * Space or Enter sorties again and Esc returns to the hangar.
+ * key map. In the hangar, Enter or Space launches. During the launch sequence, and after a sortie
+ * before the result card, a skip key (`isSkipKey`: not a modifier, Tab, function or media key)
+ * skips ahead; after a sortie Esc goes back. On the result card Space or Enter sorties again and
+ * Esc returns to the hangar; other keys are left to the page (Tab reaches the card's buttons).
  */
 export class KeyboardInput implements MoveInput {
-  private readonly held = new Set<string>();
+  /** Held keys: physical key (`code`) → the key it meant when pressed, so a key is released by the physical key even if Shift changed its character in between. */
+  private readonly held = new Map<string, string>();
   /** When each key was last pressed during play (performance.now() ms), and the last key pressed. */
   private readonly pressedAt = new Map<string, number>();
   private last: { key: string; at: number } | null = null;
@@ -27,7 +31,7 @@ export class KeyboardInput implements MoveInput {
     target: Window = window,
   ) {
     target.addEventListener('keydown', (e) => this.onKeyDown(e));
-    target.addEventListener('keyup', (e) => this.held.delete(e.key.toLowerCase()));
+    target.addEventListener('keyup', (e) => this.held.delete(e.code || keyOf(e.key)));
     target.addEventListener('blur', () => this.reset());
   }
 
@@ -35,7 +39,7 @@ export class KeyboardInput implements MoveInput {
     const map = this.keys();
     let x = 0;
     let y = 0;
-    for (const k of this.held) {
+    for (const k of this.held.values()) {
       const m = map.move(k);
       if (m) {
         x += m[0];
@@ -51,7 +55,12 @@ export class KeyboardInput implements MoveInput {
 
   /** Whether `key` is held, or was pressed within the last `ms` (the tutorial's key prompt). */
   pressedRecently(key: string, ms: number, now = performance.now()): boolean {
-    return this.held.has(key) || now - (this.pressedAt.get(key) ?? -Infinity) < ms;
+    return this.isHeld(key) || now - (this.pressedAt.get(key) ?? -Infinity) < ms;
+  }
+
+  private isHeld(key: string): boolean {
+    for (const k of this.held.values()) if (k === key) return true;
+    return false;
   }
 
   /** The last key pressed during play, and when. */
@@ -61,8 +70,9 @@ export class KeyboardInput implements MoveInput {
 
   private onKeyDown(e: KeyboardEvent): void {
     const mode = this.sink.inputMode();
-    if (mode === 'options') return;
-    const k = e.key.toLowerCase();
+    // Keys typed into an input method's composition are text, not commands.
+    if (mode === 'options' || e.isComposing) return;
+    const k = keyOf(e.key, e.code);
     if (mode === 'menu') {
       if ((k === 'enter' || k === ' ') && !e.repeat && !onControl(e.target)) {
         e.preventDefault();
@@ -70,22 +80,26 @@ export class KeyboardInput implements MoveInput {
       }
       return;
     }
-    if (mode === 'launch') {
-      // Any key skips the launch sequence.
-      if (!e.repeat) {
-        e.preventDefault();
-        this.sink.confirm();
-      }
+    const press: KeyPress = { key: k, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey };
+    if (mode === 'launch' || mode === 'ended') {
+      if (e.repeat || !isSkipKey(press)) return;
+      e.preventDefault();
+      if (mode === 'ended' && k === 'escape') this.sink.back();
+      else this.sink.confirm();
       return;
     }
-    if (mode === 'ended') {
-      if (e.repeat) return;
+    if (mode === 'result') {
+      // A focused button handles its own Enter and Space.
+      const act = e.repeat ? null : resultKeyAction(press);
+      if (!act || (act === 'confirm' && onControl(e.target))) return;
       e.preventDefault();
-      if (k === 'escape') this.sink.back();
+      if (act === 'back') this.sink.back();
       else this.sink.confirm();
       return;
     }
 
+    // Ctrl+R reloads the page, not the weapon.
+    if (isSystemShortcut(press)) return;
     if (!e.repeat) {
       const now = performance.now();
       this.pressedAt.set(k, now);
@@ -97,7 +111,7 @@ export class KeyboardInput implements MoveInput {
     if (action === 'pause') return this.sink.togglePause();
     if (mode === 'paused') return;
     if (map.move(k)) {
-      this.held.add(k);
+      this.held.set(e.code || k, k);
       return;
     }
     if (e.repeat) return;

@@ -9,7 +9,7 @@ import { statText } from './frameText';
 import { controlGroups, type ControlGroup } from './controls';
 import type { KeyMap } from '../input/keymap';
 import { armorLine, damageTypeBadge, listOf, matchupLine, slotLabel, unitTraitLines, unitWeaponLine, medalBadge } from './damageText';
-import { byId, escapeHtml, kbdHtml, replayAnimation } from './dom';
+import { byId, escapeHtml, kbdHtml, keepFocus, replayAnimation } from './dom';
 
 export interface HangarModel {
   readonly catalog: Catalog;
@@ -98,7 +98,12 @@ export class HangarView {
     this.root.hidden = true;
   }
 
+  /** Redraws the hangar. Keyboard focus stays on the control it was on (or its replacement). */
   render(): void {
+    keepFocus(this.root, () => this.draw());
+  }
+
+  private draw(): void {
     const { catalog, editor } = this.model;
     const sel = editor.value;
     this.renderFirstVisit();
@@ -280,7 +285,6 @@ export class HangarView {
       }
       this.onChange();
       this.render();
-      this.root.querySelector<HTMLElement>(`[data-arm="${id}"]`)?.focus({ preventScroll: true });
     }
   }
 
