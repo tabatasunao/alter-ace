@@ -239,6 +239,8 @@ export interface FlyingShot extends ProjectileBase {
   readonly maxSpeed: number;
   /** Knocks back an enemy ALTER it hits (Shotgun pellets). */
   readonly knock: Knock | null;
+  /** Set when its path touched the ace (a hit, or passing through it while it cannot be hit): no near miss. */
+  touchedAce: boolean;
 }
 
 /** A lobbed shell that lands at a fixed point after a fixed time. `x`, `y` follow its ground point. */

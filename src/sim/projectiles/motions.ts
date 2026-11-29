@@ -40,6 +40,7 @@ export const flying: ProjectileMotion<FlyingShot> = {
 
     const u = firstHit(world, p, ox, oy);
     if (u) {
+      if (u.kind === 'player') p.touchedAce = true;
       world.combat.damage(u, p.dmg, p);
       if (p.knock && u.kind === 'soldier' && u.alive) {
         const v = Math.hypot(p.vx, p.vy) || 1;
@@ -179,7 +180,8 @@ const sweep = {
 
 /**
  * The first hostile unit the shot's path from (ox, oy) touched this step. A shot passes through a
- * unit that cannot be hit, which may count as the ace's close dodge.
+ * unit that cannot be hit, which may count as the ace's close dodge (and marks the shot as having
+ * touched the ace, so it is no near miss).
  */
 function firstHit(world: World, p: FlyingShot, ox: number, oy: number): Unit | null {
   const s = sweep;
@@ -216,6 +218,7 @@ function sweepVisit(u: Unit): void {
   const dy = s.oy + s.sy * t - u.y;
   if (dx * dx + dy * dy > rad * rad) return;
   if (!canBeHit(u)) {
+    if (u.kind === 'player') p.touchedAce = true;
     noteBlockedHit(s.world!, u);
     return;
   }

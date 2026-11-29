@@ -180,6 +180,7 @@ export function launchShot(world: World, team: Team, x: number, y: number, angle
     target: s.target ?? null,
     maxSpeed: s.maxSpeed ?? s.speed,
     knock: s.knock ?? null,
+    touchedAce: false,
     src: hit.src,
     wid: hit.wid,
     dtype: hit.dtype,
