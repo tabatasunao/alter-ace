@@ -2,7 +2,7 @@ import { clamp, type Point } from '../core/math';
 import type { MoveInput } from '../sim/input';
 import type { CommandSink } from './commands';
 import type { KeyMap } from './keymap';
-import { isSkipKey, keyOf, resultKeyAction, type KeyPress } from './keys';
+import { isSkipKey, isSystemShortcut, keyOf, resultKeyAction, type KeyPress } from './keys';
 
 const ZOOM_STEP = 1.15;
 
@@ -98,6 +98,8 @@ export class KeyboardInput implements MoveInput {
       return;
     }
 
+    // Ctrl+R reloads the page, not the weapon.
+    if (isSystemShortcut(press)) return;
     if (!e.repeat) {
       const now = performance.now();
       this.pressedAt.set(k, now);

@@ -181,6 +181,24 @@ describe('keyboard flow', () => {
     expect(sink.reload).not.toHaveBeenCalled();
   });
 
+  it('leaves browser shortcuts to the browser during play, but a bound modifier key still works', () => {
+    const keys = rebind(defaultKeys(4), 'dash', 0, 'control');
+    const { sink, input, press, prevented } = rig('playing', keys);
+    press('r', false, { ctrlKey: true });
+    press('d', false, { ctrlKey: true });
+    press('1', false, { altKey: true });
+    press('p', false, { metaKey: true });
+    expect(sink.reload).not.toHaveBeenCalled();
+    expect(sink.selectSlot).not.toHaveBeenCalled();
+    expect(sink.togglePause).not.toHaveBeenCalled();
+    expect(input.read()).toEqual({ x: 0, y: 0 });
+    expect(prevented).toEqual([]);
+    press('Control', false, { ctrlKey: true });
+    expect(sink.dash).toHaveBeenCalledTimes(1);
+    press('r');
+    expect(sink.reload).toHaveBeenCalledTimes(1);
+  });
+
   it('leaves keys to the options card while it is open', () => {
     const { sink, press } = rig('options');
     press('Escape');

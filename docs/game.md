@@ -68,7 +68,7 @@ Kills with each weapon add up over every sortie (stored in the browser). A weapo
 
 ## Controls
 
-Default keys. Every key action can be rebound in [Options](#options).
+Default keys. Every key action can be rebound in [Options](#options). Key combinations with Ctrl, Alt or Meta belong to the browser, not the game (Ctrl+R reloads the page).
 
 | Keyboard | Touch | Action |
 | --- | --- | --- |

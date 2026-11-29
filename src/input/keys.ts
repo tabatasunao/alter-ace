@@ -57,6 +57,17 @@ export function withSystemModifier(p: KeyPress): boolean {
   return !!(p.ctrlKey || p.altKey || p.metaKey);
 }
 
+/** Modifier keys pressed on their own (they set their own flag: Ctrl sets ctrlKey). */
+const SYSTEM_MODIFIERS = new Set(['control', 'alt', 'meta', 'os', 'altgraph']);
+
+/**
+ * Whether a press during play is a browser or system shortcut (Ctrl+R, Ctrl+D, Alt+1): Ctrl, Alt
+ * or Meta is held and the key is not that modifier itself. The game leaves these to the browser.
+ */
+export function isSystemShortcut(p: KeyPress): boolean {
+  return withSystemModifier(p) && !SYSTEM_MODIFIERS.has(p.key);
+}
+
 /**
  * Whether a key press skips ahead (the launch sequence, the wait before the result card): a printable
  * key, Enter, Esc, Backspace, Delete or an arrow, with no Ctrl, Alt or Meta held. Modifier keys on
