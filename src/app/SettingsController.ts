@@ -92,8 +92,8 @@ export class SettingsController {
     x.minimap.setPalette(palette);
     x.languagePicker.render(getLocale());
     x.hangar.render();
-    // Canvas text doesn't load web fonts by itself: ask for the callout glyphs up front.
-    const sample = CANVAS_TEXT_KEYS.map((k) => t(k)).join('');
+    // Canvas text doesn't load web fonts by itself: ask for the callout glyphs up front (with the digits a count shows).
+    const sample = CANVAS_TEXT_KEYS.map((k) => t(k, { n: 1234567890 })).join('');
     document.fonts?.load(`700 16px ${palette.fontDisplay}`, sample).catch(() => {});
   }
 
