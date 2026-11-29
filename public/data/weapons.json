@@ -97,7 +97,7 @@
       "behavior": "saber",
       "sound": "saber",
       "damageType": "beam",
-      "dmg": 140,
+      "dmg": 125,
       "range": 165,
       "interval": 0.7,
       "mag": null,
