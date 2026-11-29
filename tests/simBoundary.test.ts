@@ -60,3 +60,23 @@ describe('src/sim boundary', () => {
     expect(violations('// the dodge window\n/* document */\nconst w = s.window;\nconst o = { window: 1 };\nconst id = 3; // #fff')).toEqual([]);
   });
 });
+
+/** Folders outside the sim that read the World between steps. */
+const READERS = ['app', 'ui', 'render', 'audio', 'input', 'game'];
+
+describe('world.grid outside the sim', () => {
+  // CleanupSystem drops dead units after GridSystem rebuilt the grid, so between steps the grid can
+  // point past the end of world.units. Code outside a step reads world.units instead.
+  it('is never queried by the app, views, renderer, audio, input or game code', () => {
+    const found: string[] = [];
+    for (const dir of READERS) {
+      const root = join(SRC, dir);
+      for (const file of readdirSync(root, { recursive: true }) as string[]) {
+        if (!file.endsWith('.ts')) continue;
+        const code = stripComments(readFileSync(join(root, file), 'utf8'));
+        if (/\.grid\.\w+\(/.test(code)) found.push(`${dir}/${file}`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+});
