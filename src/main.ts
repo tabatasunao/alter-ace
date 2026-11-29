@@ -1,9 +1,7 @@
 import { App } from './app/App';
 import type { Catalog } from './data/catalog';
 import { loadCatalog, onDataFileChanged } from './data/load';
-import { LocalStorageCareerStore } from './game/career';
-import { LocalStorageLoadoutStore } from './game/loadoutStore';
-import { LocalStorageSettingsStore } from './game/settings';
+import { JsonLocalStore } from './game/jsonStore';
 import { findMissingSounds } from './audio/registryCheck';
 import { findMissingPainters } from './render/registryCheck';
 import { findMissingSimImplementations } from './sim/registryCheck';
@@ -35,9 +33,9 @@ function seedFromUrl(): number | undefined {
 async function boot(): Promise<void> {
   const app = new App({
     catalog: await loadCheckedCatalog(),
-    store: new LocalStorageLoadoutStore(LOADOUT_KEY),
-    career: new LocalStorageCareerStore(CAREER_KEY),
-    settings: new LocalStorageSettingsStore(SETTINGS_KEY),
+    store: new JsonLocalStore(LOADOUT_KEY),
+    career: new JsonLocalStore(CAREER_KEY),
+    settings: new JsonLocalStore(SETTINGS_KEY),
     seed: seedFromUrl(),
   });
   app.start();
