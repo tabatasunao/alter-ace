@@ -141,7 +141,8 @@ export type StatusStat = 'speed' | 'fireInterval' | 'damageTaken';
 export interface Status {
   /** Adding a status with the same id replaces it. */
   readonly id: string;
-  remaining: number;
+  /** Seconds left. Without it the status lasts until removed (Full Arms: ReleaseSystem ends it with the run). */
+  remaining?: number;
   readonly mods: Partial<Record<StatusStat, number>>;
   /** Shown as a ring around the ace. */
   readonly ring: boolean;
