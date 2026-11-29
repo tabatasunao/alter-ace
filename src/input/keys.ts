@@ -7,6 +7,48 @@ export interface KeyPress {
   readonly metaKey?: boolean;
 }
 
+/** Physical keys (`KeyboardEvent.code`) whose key, on a US layout, is not their code's last letter or digit. */
+const CODE_KEYS: Readonly<Record<string, string>> = {
+  Space: ' ',
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backslash: '\\',
+  Semicolon: ';',
+  Quote: "'",
+  Backquote: '`',
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  NumpadAdd: '+',
+  NumpadSubtract: '-',
+  Enter: 'enter',
+  NumpadEnter: 'enter',
+  Escape: 'escape',
+  Tab: 'tab',
+  Backspace: 'backspace',
+  ShiftLeft: 'shift',
+  ShiftRight: 'shift',
+  ArrowUp: 'arrowup',
+  ArrowDown: 'arrowdown',
+  ArrowLeft: 'arrowleft',
+  ArrowRight: 'arrowright',
+};
+
+/**
+ * The key a press means, as bindings name it (`KeyboardEvent.key` lowercased). With a Japanese,
+ * Chinese or Korean input method on, letters arrive as "Process" (or "Unidentified"); then the
+ * physical key (`code`) gives it: KeyA → 'a', Digit1 → '1', Space → ' '.
+ */
+export function keyOf(key: string, code = ''): string {
+  const k = key.toLowerCase();
+  if (k !== 'process' && k !== 'unidentified') return k;
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3).toLowerCase();
+  if (/^(Digit|Numpad)\d$/.test(code)) return code.slice(-1);
+  return CODE_KEYS[code] ?? k;
+}
+
 /** Named keys (besides printable characters) that count as a deliberate "go on". */
 const SKIP_NAMED = new Set(['enter', 'escape', 'backspace', 'delete', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 

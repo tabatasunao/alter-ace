@@ -1,5 +1,6 @@
 import { actionLabel, HUD_SIZES, KEYS_PER_ACTION, rebind, type ActionId, type Settings } from '../game/settings';
 import { keyLabel } from '../input/keymap';
+import { keyOf } from '../input/keys';
 import { byId, escapeHtml as esc, keepFocus } from './dom';
 import { t } from '../i18n';
 
@@ -94,8 +95,8 @@ export class OptionsView {
   }
 
   private onKey(e: KeyboardEvent): void {
-    if (!this.open) return;
-    const k = e.key.toLowerCase();
+    if (!this.open || e.isComposing) return;
+    const k = keyOf(e.key, e.code);
     if (this.listening) {
       e.preventDefault();
       e.stopPropagation();

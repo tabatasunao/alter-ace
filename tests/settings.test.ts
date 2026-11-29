@@ -3,6 +3,7 @@ import { defaultKeys, defaultSettings, playVolumes, rebind, sanitizeSettings, un
 import type { CommandSink, InputMode } from '../src/input/commands';
 import { KeyboardInput } from '../src/input/KeyboardInput';
 import { KeyMap, keyLabel } from '../src/input/keymap';
+import { keyOf } from '../src/input/keys';
 import { PlayerCommands } from '../src/sim/PlayerCommands';
 import { arena, loadTestCatalog } from './helpers';
 
@@ -96,7 +97,7 @@ describe('keyboard flow', () => {
     } satisfies CommandSink;
     const input = new KeyboardInput(sink, () => new KeyMap(keys, AIM_KEYS), target);
     const prevented: string[] = [];
-    const press = (key: string, repeat = false, mods: { ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean } = {}) =>
+    const press = (key: string, repeat = false, mods: { ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean; code?: string; isComposing?: boolean } = {}) =>
       handlers.keydown!({ key, repeat, target: null, ...mods, preventDefault: () => prevented.push(key) });
     return { sink, state, input, press, handlers, prevented };
   }
@@ -153,6 +154,31 @@ describe('keyboard flow', () => {
     press('Escape');
     expect(sink.confirm).toHaveBeenCalledTimes(2);
     expect(sink.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads keys behind an input method from the physical key, and releases a key by its physical key', () => {
+    expect(keyOf('Process', 'KeyW')).toBe('w');
+    expect(keyOf('Unidentified', 'Digit3')).toBe('3');
+    expect(keyOf('Process', 'Space')).toBe(' ');
+    expect(keyOf('Process', 'ShiftLeft')).toBe('shift');
+    expect(keyOf('Process', 'F13')).toBe('process');
+    expect(keyOf('A', 'KeyQ')).toBe('a'); // a real key wins over the physical position (AZERTY)
+    const keys = rebind(defaultKeys(4), 'right', 0, '.');
+    const { sink, input, press, handlers } = rig('playing', keys);
+    press('Process', false, { code: 'KeyS' });
+    expect(input.read()).toEqual({ x: 0, y: 1 });
+    handlers.keyup!({ key: 'Process', code: 'KeyS' });
+    expect(input.read()).toEqual({ x: 0, y: 0 });
+    press('Process', false, { code: 'Digit2' });
+    expect(sink.selectSlot).toHaveBeenCalledWith(1);
+    // Shift went down in between: '.' was pressed, '>' comes up.
+    press('.', false, { code: 'Period' });
+    expect(input.read()).toEqual({ x: 1, y: 0 });
+    expect(input.pressedRecently('.', 0)).toBe(true);
+    handlers.keyup!({ key: '>', code: 'Period' });
+    expect(input.read()).toEqual({ x: 0, y: 0 });
+    press('r', false, { isComposing: true });
+    expect(sink.reload).not.toHaveBeenCalled();
   });
 
   it('leaves keys to the options card while it is open', () => {

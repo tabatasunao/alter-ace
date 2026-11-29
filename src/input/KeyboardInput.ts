@@ -2,7 +2,7 @@ import { clamp, type Point } from '../core/math';
 import type { MoveInput } from '../sim/input';
 import type { CommandSink } from './commands';
 import type { KeyMap } from './keymap';
-import { isSkipKey, resultKeyAction, type KeyPress } from './keys';
+import { isSkipKey, keyOf, resultKeyAction, type KeyPress } from './keys';
 
 const ZOOM_STEP = 1.15;
 
@@ -19,7 +19,8 @@ function onControl(target: EventTarget | null): boolean {
  * Esc returns to the hangar; other keys are left to the page (Tab reaches the card's buttons).
  */
 export class KeyboardInput implements MoveInput {
-  private readonly held = new Set<string>();
+  /** Held keys: physical key (`code`) → the key it meant when pressed, so a key is released by the physical key even if Shift changed its character in between. */
+  private readonly held = new Map<string, string>();
   /** When each key was last pressed during play (performance.now() ms), and the last key pressed. */
   private readonly pressedAt = new Map<string, number>();
   private last: { key: string; at: number } | null = null;
@@ -30,7 +31,7 @@ export class KeyboardInput implements MoveInput {
     target: Window = window,
   ) {
     target.addEventListener('keydown', (e) => this.onKeyDown(e));
-    target.addEventListener('keyup', (e) => this.held.delete(e.key.toLowerCase()));
+    target.addEventListener('keyup', (e) => this.held.delete(e.code || keyOf(e.key)));
     target.addEventListener('blur', () => this.reset());
   }
 
@@ -38,7 +39,7 @@ export class KeyboardInput implements MoveInput {
     const map = this.keys();
     let x = 0;
     let y = 0;
-    for (const k of this.held) {
+    for (const k of this.held.values()) {
       const m = map.move(k);
       if (m) {
         x += m[0];
@@ -54,7 +55,12 @@ export class KeyboardInput implements MoveInput {
 
   /** Whether `key` is held, or was pressed within the last `ms` (the tutorial's key prompt). */
   pressedRecently(key: string, ms: number, now = performance.now()): boolean {
-    return this.held.has(key) || now - (this.pressedAt.get(key) ?? -Infinity) < ms;
+    return this.isHeld(key) || now - (this.pressedAt.get(key) ?? -Infinity) < ms;
+  }
+
+  private isHeld(key: string): boolean {
+    for (const k of this.held.values()) if (k === key) return true;
+    return false;
   }
 
   /** The last key pressed during play, and when. */
@@ -64,8 +70,9 @@ export class KeyboardInput implements MoveInput {
 
   private onKeyDown(e: KeyboardEvent): void {
     const mode = this.sink.inputMode();
-    if (mode === 'options') return;
-    const k = e.key.toLowerCase();
+    // Keys typed into an input method's composition are text, not commands.
+    if (mode === 'options' || e.isComposing) return;
+    const k = keyOf(e.key, e.code);
     if (mode === 'menu') {
       if ((k === 'enter' || k === ' ') && !e.repeat && !onControl(e.target)) {
         e.preventDefault();
@@ -102,7 +109,7 @@ export class KeyboardInput implements MoveInput {
     if (action === 'pause') return this.sink.togglePause();
     if (mode === 'paused') return;
     if (map.move(k)) {
-      this.held.add(k);
+      this.held.set(e.code || k, k);
       return;
     }
     if (e.repeat) return;
