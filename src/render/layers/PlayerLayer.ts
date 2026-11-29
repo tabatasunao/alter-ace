@@ -1,14 +1,10 @@
 import { TAU } from '../../core/math';
-import type { Player } from '../../sim/entities';
+import type { Player, Unit, WeaponSlot } from '../../sim/entities';
+import type { World } from '../../sim/World';
 import type { WorldFrame, WorldLayer } from '../layers';
-import { createWeaponOverlays, PLAIN_BRACKETS, VITALS_RADIUS } from '../painters/weaponOverlays';
-
-const CORNERS = [
-  [-1, -1],
-  [1, -1],
-  [1, 1],
-  [-1, 1],
-] as const;
+import type { Palette } from '../palette';
+import { cornerBrackets } from '../painters/paths';
+import { createWeaponOverlays, PLAIN_BRACKETS, VITALS_RADIUS, type WeaponOverlay } from '../painters/weaponOverlays';
 
 /** Angular length of the dash marker under the ace. */
 const DASH_ARC = Math.PI / 3;
@@ -18,6 +14,22 @@ const LUNGE_STRETCH = 1.45;
 
 /** Jolt of the ace's body at the start of a full-strength hit, in world units. */
 const HURT_JOLT = 5;
+
+/** The ace's frame, in world units around its center, facing +x. */
+const BODY = {
+  /** Half the solid square's side. */
+  core: 8,
+  /** The nose: forward from the core's front edge, its length and width. */
+  nose: { length: 9, width: 6 },
+  /** Half the side of the outline around the core, and its line width. */
+  outline: 11.5,
+  outlineWidth: 1.5,
+  /** Half the side of the ring a ringed status (Full Arms) draws around the frame. */
+  statusRing: 15,
+} as const;
+
+/** The reticle: brackets this far outside the target's edge, with arms this long. */
+const RETICLE = { gap: 7, arm: 6 };
 
 /**
  * The ace: weapon range ring, the Full Arms gauge ring at the close-kill radius (kills that close
@@ -37,7 +49,23 @@ export class PlayerLayer implements WorldLayer {
     const slot = P.slots[P.active];
     const overlay = slot ? this.overlays[slot.def.behavior] : undefined;
     if (slot) overlay?.update?.(slot, P, world.t);
-    if (slot && !over) {
+    if (!over) {
+      this.drawRanges(ctx, world, P, slot, palette, z);
+      const t = P.reticle;
+      if (t && t.alive) this.drawReticle(ctx, P, t, slot, overlay, palette, z);
+    }
+    this.drawThrust(ctx, P, palette.accent, world.t, over);
+    this.drawBody(ctx, world, P, palette);
+    if (!over) this.drawVitals(ctx, P, world.catalog.battle.alerts.criticalHp, palette, z);
+    if (!over && slot) overlay?.ace?.(ctx, slot, P, palette, z);
+  }
+
+  /**
+   * The active weapon's range ring, and the close-kill ring that builds up clockwise as the Full
+   * Arms gauge fills, then pulses when full (hidden while Full Arms runs).
+   */
+  private drawRanges(ctx: CanvasRenderingContext2D, world: World, P: Player, slot: WeaponSlot | undefined, palette: Palette, z: number): void {
+    if (slot) {
       ctx.strokeStyle = palette.ring;
       ctx.lineWidth = 1 / z;
       ctx.setLineDash([6 / z, 6 / z]);
@@ -46,60 +74,57 @@ export class PlayerLayer implements WorldLayer {
       ctx.stroke();
       ctx.setLineDash([]);
     }
-
-    if (!P.release && !over) {
-      // The close-kill ring builds up clockwise as the release gauge fills, then pulses when full.
-      const close = world.catalog.battle.player.superRelease.charge.closeRadius;
-      ctx.strokeStyle = palette.release;
-      if (P.releaseCharge >= 1) {
-        ctx.globalAlpha = 0.35 + 0.2 * Math.sin(world.impact.clock * 5);
-        ctx.lineWidth = 2 / z;
-        ctx.beginPath();
-        ctx.arc(P.x, P.y, close, 0, TAU);
-        ctx.stroke();
-      } else {
-        ctx.lineWidth = 1 / z;
-        ctx.globalAlpha = 0.06;
-        ctx.beginPath();
-        ctx.arc(P.x, P.y, close, 0, TAU);
-        ctx.stroke();
-        ctx.globalAlpha = 0.22;
-        ctx.lineWidth = 2 / z;
-        ctx.beginPath();
-        ctx.arc(P.x, P.y, close, -Math.PI / 2, -Math.PI / 2 + TAU * P.releaseCharge);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    const t = P.reticle;
-    if (t && t.alive && !over) {
-      ctx.strokeStyle = palette.aimLine;
+    if (P.release) return;
+    const close = world.catalog.battle.player.superRelease.charge.closeRadius;
+    ctx.strokeStyle = palette.release;
+    if (P.releaseCharge >= 1) {
+      ctx.globalAlpha = 0.35 + 0.2 * Math.sin(world.impact.clock * 5);
+      ctx.lineWidth = 2 / z;
+      ctx.beginPath();
+      ctx.arc(P.x, P.y, close, 0, TAU);
+      ctx.stroke();
+    } else {
       ctx.lineWidth = 1 / z;
+      ctx.globalAlpha = 0.06;
       ctx.beginPath();
-      ctx.moveTo(P.x, P.y);
-      ctx.lineTo(t.x, t.y);
+      ctx.arc(P.x, P.y, close, 0, TAU);
       ctx.stroke();
-      const b = (slot && overlay?.brackets?.(slot, P)) ?? PLAIN_BRACKETS;
-      const r = t.size * 0.5 + 7 + b.out;
-      const L = 6;
-      ctx.strokeStyle = b.flash ? palette.ace : palette.accent;
-      ctx.lineWidth = b.width;
+      ctx.globalAlpha = 0.22;
+      ctx.lineWidth = 2 / z;
       ctx.beginPath();
-      for (const [sx, sy] of CORNERS) {
-        const cx = t.x + sx * r;
-        const cy = t.y + sy * r;
-        ctx.moveTo(cx - sx * L, cy);
-        ctx.lineTo(cx, cy);
-        ctx.lineTo(cx, cy - sy * L);
-      }
+      ctx.arc(P.x, P.y, close, -Math.PI / 2, -Math.PI / 2 + TAU * P.releaseCharge);
       ctx.stroke();
-
-      if (slot) overlay?.target?.(ctx, slot, P, t, palette);
     }
+    ctx.globalAlpha = 1;
+  }
 
-    this.drawThrust(ctx, P, palette.accent, world.t, over);
+  /** The aim line to the target, the corner brackets around it, and the weapon's mark over it. */
+  private drawReticle(
+    ctx: CanvasRenderingContext2D,
+    P: Player,
+    t: Unit,
+    slot: WeaponSlot | undefined,
+    overlay: WeaponOverlay | undefined,
+    palette: Palette,
+    z: number,
+  ): void {
+    ctx.strokeStyle = palette.aimLine;
+    ctx.lineWidth = 1 / z;
+    ctx.beginPath();
+    ctx.moveTo(P.x, P.y);
+    ctx.lineTo(t.x, t.y);
+    ctx.stroke();
+    const b = (slot && overlay?.brackets?.(slot, P)) ?? PLAIN_BRACKETS;
+    ctx.strokeStyle = b.flash ? palette.ace : palette.accent;
+    ctx.lineWidth = b.width;
+    ctx.beginPath();
+    cornerBrackets(ctx, t.x, t.y, t.size * 0.5 + RETICLE.gap + b.out, RETICLE.arm);
+    ctx.stroke();
+    if (slot) overlay?.target?.(ctx, slot, P, t, palette);
+  }
 
+  /** The frame: jolts and blinks after a hit, stretches along a lunge, fades during i-frames. */
+  private drawBody(ctx: CanvasRenderingContext2D, world: World, P: Player, palette: Palette): void {
     const react = world.catalog.battle.impact.aceHit.react || 1;
     const hurt = P.hurtT > 0 ? P.hurtT / react : 0;
     const jolt = HURT_JOLT * P.hurtK * hurt;
@@ -115,27 +140,28 @@ export class PlayerLayer implements WorldLayer {
     }
     if (P.iframes > 0) ctx.globalAlpha = 0.6;
     if (P.statuses.some((s) => s.ring)) {
+      const r = BODY.statusRing;
       ctx.strokeStyle = palette.release;
       ctx.lineWidth = 2;
-      ctx.strokeRect(-15, -15, 30, 30);
+      ctx.strokeRect(-r, -r, 2 * r, 2 * r);
     }
+    const c = BODY.core;
     ctx.fillStyle = hurt > 0.6 ? palette.danger : hurt > 0.35 ? palette.field : palette.ace;
-    ctx.fillRect(-8, -8, 16, 16);
+    ctx.fillRect(-c, -c, 2 * c, 2 * c);
     ctx.fillStyle = palette.accent;
-    ctx.fillRect(8, -3, 9, 6);
+    ctx.fillRect(c, -BODY.nose.width / 2, BODY.nose.length, BODY.nose.width);
+    const o = BODY.outline;
     ctx.strokeStyle = palette.accent;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(-11.5, -11.5, 23, 23);
+    ctx.lineWidth = BODY.outlineWidth;
+    ctx.strokeRect(-o, -o, 2 * o, 2 * o);
     ctx.restore();
-    if (!over) this.drawVitals(ctx, P, world.catalog.battle.alerts.criticalHp, palette, z);
-    if (!over && slot) overlay?.ace?.(ctx, slot, P, palette, z);
   }
 
   /**
    * Next to the ace, where the eyes are: an HP arc while it is hurt (red when critical), and a dash
    * marker underneath that fills as the dash recharges and lights up when it is ready.
    */
-  private drawVitals(ctx: CanvasRenderingContext2D, P: Player, criticalHp: number, palette: WorldFrame['palette'], z: number): void {
+  private drawVitals(ctx: CanvasRenderingContext2D, P: Player, criticalHp: number, palette: Palette, z: number): void {
     const hp = Math.max(0, P.hp / P.maxHp);
     const w = 3 / Math.max(0.6, z);
     if (hp < 0.999) {
