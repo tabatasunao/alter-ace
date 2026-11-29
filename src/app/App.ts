@@ -381,6 +381,7 @@ export class App implements CommandSink {
     this.screen = 'battle';
     this.hud.show();
     this.hud.update(world);
+    this.minimap.draw(world);
     if (this.lastMode === 'afterTutorial') this.missionFlash.show(t('mission.first'));
     else if (world.mode === 'battle') this.banner.show(t('banner.sortieStart'), 'good');
     // Leaving the tab or the window during the launch (or the wait after the tutorial) pauses nothing then: pause now.
@@ -527,8 +528,9 @@ export class App implements CommandSink {
     const world = this.world;
     this.renderer.render(world);
     if (world && !world.isDemo) {
-      this.minimap.draw(world);
+      // The minimap is part of the HUD: drawn only while it shows.
       if (this.hud.visible) {
+        this.minimap.draw(world);
         this.hud.update(world);
         this.tutorialOverlay.update(world);
       }
