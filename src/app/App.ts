@@ -396,6 +396,8 @@ export class App implements CommandSink {
     this.hud.update(world);
     if (this.lastMode === 'afterTutorial') this.missionFlash.show(t('mission.first'));
     else if (world.mode === 'battle') this.banner.show(t('banner.sortieStart'), 'good');
+    // Leaving the tab or the window during the launch (or the wait after the tutorial) pauses nothing then: pause now.
+    if (document.hidden || !document.hasFocus()) this.togglePause(true);
   }
 
   private toHangar(): void {

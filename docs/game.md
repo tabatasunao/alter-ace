@@ -145,7 +145,7 @@ Clearing the last stage ends the mission with a **Tutorial complete** banner. 4.
 
 ## Pause
 
-The pause card lists the main keys and has **Resume**, **Restart sortie** (a new sortie with the same loadout), **Options** and **Abandon sortie** (back to the hangar). Switching to another tab or window pauses the sortie.
+The pause card lists the main keys and has **Resume**, **Restart sortie** (a new sortie with the same loadout), **Options** and **Abandon sortie** (back to the hangar). Switching to another tab or window pauses the sortie. If the tab or window is not in front when the launch sequence ends (or when the first mission starts after the tutorial), the sortie starts paused.
 
 ## Options
 
