@@ -166,7 +166,7 @@ Add it to `public/data/damage.json`. A type needs an entry in every armor's `vs`
 
 ### A new projectile kind or visual effect
 
-Add it to the `Projectile` or `Effect` union in `src/sim/entities.ts`, then register a `ProjectileMotion` (`src/sim/projectiles/motions.ts`) and a look (`shotPainters.ts`: a list of passes, each with a color, optional width and a `trace`) or an effect painter (`effectPainters.ts`).
+Add it to the `Projectile` or `Effect` union in `src/sim/entities.ts`, then register a `ProjectileMotion` (`src/sim/projectiles/motions.ts`) and a look (`shotPainters.ts`: a list of passes, each with a color, optional width and a `trace`) or an effect painter (`effectPainters.ts`: `paint`, plus `visible(f, view)` for off-screen culling).
 
 ### A new ace movement model
 
@@ -195,7 +195,7 @@ A battle runs about 400 units and a few hundred projectiles.
 
 - **Spatial grid.** `SpatialGrid` is rebuilt every step without allocating. It answers box, radius, nearest-hostile (ring by ring) and segment queries. `forEachNearSegment` walks only the cells along a line, so line weapons check a few dozen units.
 - **Closed-form math.** AI lead aim solves the intercept time as a quadratic (`src/sim/ai/aim.ts`).
-- **Culling.** `UnitLayer` and `ShotLayer` skip anything outside the view plus a margin.
+- **Culling.** `UnitLayer`, `ShotLayer`, `EffectLayer` (each painter's `visible`), `GroundLayer` and `SightLineLayer` skip anything outside the view plus a margin.
 - **Per-shot drawing.** Shots are drawn individually; the canvas batches draw calls itself.
 - **Low-cost visuals.** Streaks come from velocity (no trail history), lance discharges are a fading `line`, sight lines are plain lines, mortar arcs are two discs, and missile weaving is one sine per missile per step.
 
