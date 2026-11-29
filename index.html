@@ -40,6 +40,7 @@
             <div class="langpick">
               <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><ellipse cx="8" cy="8" rx="2.8" ry="6.5"/><path d="M1.5 8h13M2.6 4.6h10.8M2.6 11.4h10.8"/></svg>
               <div class="seg lang" id="langPick" role="radiogroup" data-i18n-aria="options.language"></div>
+              <div class="sound" id="soundHangar"></div>
             </div>
             <p class="eyebrow" data-i18n="hangar.eyebrow">Sortie briefing · Sectors A1 to F4</p>
             <h1>ALTER<span class="sq" aria-hidden="true"></span></h1>
@@ -134,7 +135,10 @@
           <div class="spacer"></div>
           <div class="mm-wrap">
             <canvas id="minimap" data-i18n-aria="aria.minimap"></canvas>
-            <button type="button" class="hbtn" id="btnPause" tabindex="-1" data-i18n="hud.pause">Pause</button>
+            <div class="hud-buttons">
+              <div class="sound" id="soundHud"></div>
+              <button type="button" class="hbtn" id="btnPause" tabindex="-1" data-i18n="hud.pause">Pause</button>
+            </div>
           </div>
         </div>
 
@@ -217,7 +221,7 @@
             <button type="button" class="btn btn-primary" id="btnAgain" data-i18n="result.again">Sortie again</button>
             <button type="button" class="btn" id="btnHangar" data-i18n="result.hangar">Back to hangar</button>
           </div>
-          <p class="keyhint"><kbd>Space</kbd> <span data-i18n="result.again">Sortie again</span> <span class="sep">·</span> <kbd>Esc</kbd> <span data-i18n="result.hangar">Back to hangar</span></p>
+          <p class="keyhint"><span id="rAgainHint"><kbd>Space</kbd> <span data-i18n="result.again">Sortie again</span> <span class="sep">·</span> </span><kbd>Esc</kbd> <span data-i18n="result.hangar">Back to hangar</span></p>
         </div>
       </section>
 

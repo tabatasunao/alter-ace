@@ -48,9 +48,9 @@ src/
   i18n/               languages: locales/*.json string tables, t()/tm(), data-file text (data.ts), page text (static.ts)
   render/             canvas renderer: layers/ (order) and painters/ (drawing)
   audio/              sound effects and music (sounds.ts lists them; files in public/audio)
-  ui/                 DOM views: hangar, HUD, tutorial objective, key prompt and step count, first-mission title, result, pause, options, banner, launch sequence
+  ui/                 DOM views: hangar, HUD, tutorial objective, key prompt and step count, first-mission title, result, pause, options, sound controls, banner, launch sequence
   input/              keyboard and key map, touch joystick, wheel
-  game/               loadout model and storage, sortie rating, career (bests, medals, firsts), defeat tips, settings
+  game/               loadout model and storage, sortie modes, sortie rating, career (bests, medals, firsts), defeat tips, settings
   style.css           styles and color tokens
 tests/                Vitest tests against the real data files
   helpers.ts          battle(), arena(), addSoldier()

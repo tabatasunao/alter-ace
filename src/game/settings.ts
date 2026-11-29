@@ -32,6 +32,8 @@ export interface Settings {
   sfx: number;
   /** Music volume, 0–1. */
   music: number;
+  /** All sound off (the on-screen speaker button), keeping both volumes for when it comes back on. */
+  muted: boolean;
   /** HUD size multiplier (one of HUD_SIZES). */
   hudScale: number;
   /** The interface language, or null to follow the browser. */
@@ -87,7 +89,7 @@ export function defaultKeys(slotCount: number): KeyBindings {
 }
 
 export function defaultSettings(slotCount: number): Settings {
-  return { shake: 1, flash: 1, sfx: 0.8, music: 0.6, hudScale: 1, locale: null, keys: defaultKeys(slotCount) };
+  return { shake: 1, flash: 1, sfx: 0.8, music: 0.6, muted: false, hudScale: 1, locale: null, keys: defaultKeys(slotCount) };
 }
 
 const unit = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, 0, 1) : fallback);
@@ -104,6 +106,7 @@ export function sanitizeSettings(raw: unknown, slotCount: number): Settings {
   out.flash = unit(r.flash, out.flash);
   out.sfx = unit(r.sfx, out.sfx);
   out.music = unit(r.music, out.music);
+  out.muted = r.muted === true;
   if (HUD_SIZES.some((h) => h.scale === r.hudScale)) out.hudScale = r.hudScale as number;
   if (LOCALES.some((l) => l.id === r.locale)) out.locale = r.locale as Locale;
   if (r.keys && typeof r.keys === 'object') {
@@ -119,6 +122,16 @@ export function sanitizeSettings(raw: unknown, slotCount: number): Settings {
     }
   }
   return out;
+}
+
+/** The volumes to play at: both 0 while muted. */
+export function playVolumes(s: Settings): { sfx: number; music: number } {
+  return s.muted ? { sfx: 0, music: 0 } : { sfx: s.sfx, music: s.music };
+}
+
+/** `next`, unmuted if it changes a volume: moving a volume slider means the player wants sound. */
+export function unmuteOnVolumeChange(prev: Settings, next: Settings): Settings {
+  return next.muted && (next.sfx !== prev.sfx || next.music !== prev.music) ? { ...next, muted: false } : next;
 }
 
 /**

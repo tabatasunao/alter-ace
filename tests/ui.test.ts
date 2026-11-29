@@ -8,9 +8,15 @@ import { tm } from '../src/i18n';
 import { unitShape } from '../src/render/painters/unitPainters';
 import { ALLY, ENEMY } from '../src/sim/entities';
 import { addSoldier } from './helpers';
+import { offersSortieAgain } from '../src/game/sortie';
 
 describe('UI text and rules', () => {
   const catalog = loadTestCatalog();
+
+  it('offers Sortie again on the result card, except after the first mission', () => {
+    expect(offersSortieAgain('battle')).toBe(true);
+    expect(offersSortieAgain('afterTutorial')).toBe(false);
+  });
 
   it('gives every arsenal card a stat line in its behavior\'s format', () => {
     for (const a of catalog.weapons) expect(describeWeapon(a), a.id).not.toMatch(/undefined|NaN/);

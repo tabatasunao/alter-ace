@@ -58,8 +58,9 @@ export class OptionsView {
     this.el.done.addEventListener('click', () => this.close());
     byId('btnOptionsReset').addEventListener('click', () => {
       this.listening = null;
-      // The language is picked in the hangar, so a reset keeps it.
-      this.handlers.onChange({ ...this.model.defaults(), locale: this.model.settings().locale }, true);
+      // The language and mute are set outside this card, so a reset keeps them.
+      const s = this.model.settings();
+      this.handlers.onChange({ ...this.model.defaults(), locale: s.locale, muted: s.muted }, true);
       this.render();
     });
     // Capture phase, so a key being bound never reaches the game.

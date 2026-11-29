@@ -5,7 +5,8 @@ import { FIRST_SORTIE, learn, recordSortie, sanitizeCareer, TUTORIAL_DONE, type 
 import { LoadoutEditor, sanitizeLoadout } from '../game/loadout';
 import type { LoadoutStore } from '../game/loadoutStore';
 import { rateSortie } from '../game/rating';
-import { actionList, defaultSettings, sanitizeSettings, slotAction, type ActionId, type Settings, type SettingsStore } from '../game/settings';
+import { actionList, defaultSettings, playVolumes, sanitizeSettings, slotAction, unmuteOnVolumeChange, type ActionId, type Settings, type SettingsStore } from '../game/settings';
+import { SoundControlView } from '../ui/SoundControlView';
 import { textKeys } from '../data/textKeys';
 import type { CommandSink, InputMode } from '../input/commands';
 import { keyLabel, KeyMap } from '../input/keymap';
@@ -29,6 +30,7 @@ import type { MoveInput } from '../sim/input';
 import { battlePipeline, demoPipeline, tutorialPipeline } from '../sim/pipelines';
 import { PlayerCommands } from '../sim/PlayerCommands';
 import { createBattleWorld, createDemoWorld, createFollowUpWorld, createTutorialWorld } from '../sim/scenarios';
+import { offersSortieAgain, type SortieMode } from '../game/sortie';
 import { currentStage, stageCount } from '../sim/tutorial';
 import type { Simulation } from '../sim/System';
 import type { World } from '../sim/World';
@@ -54,7 +56,6 @@ import { BattleAudio } from '../audio/BattleAudio';
 import { GameLoop } from './GameLoop';
 
 /** What a launch starts: a sortie, the tutorial mission, or the battle that follows the tutorial (no launch sequence). */
-type SortieMode = 'battle' | 'tutorial' | 'afterTutorial';
 
 /** How long the first-mission title stays on screen (matches its CSS animation). */
 const MISSION_FLASH_SECONDS = 2.6;
@@ -122,6 +123,8 @@ export class App implements CommandSink {
   private readonly banner: BannerView;
   private readonly options: OptionsView;
   private readonly languagePicker: LanguagePicker;
+  /** The on-screen sound controls: in the hangar and in the battle HUD. */
+  private readonly soundControls: SoundControlView[];
   private readonly launchView: LaunchView;
   private readonly audio = new AudioEngine(import.meta.env.BASE_URL);
   private readonly battleAudio = new BattleAudio(this.audio);
@@ -189,6 +192,11 @@ export class App implements CommandSink {
     );
     this.launchView = new LaunchView(byId('launch'));
     this.languagePicker = new LanguagePicker(byId('langPick'), (locale) => this.changeSettings({ ...this.settings, locale }, false));
+    const sound = {
+      onMute: (muted: boolean) => this.changeSettings({ ...this.settings, muted }, false),
+      onVolume: (patch: Partial<Pick<Settings, 'sfx' | 'music'>>) => this.changeSettings({ ...this.settings, ...patch }, false),
+    };
+    this.soundControls = [new SoundControlView(byId('soundHangar'), sound, false), new SoundControlView(byId('soundHud'), sound, true)];
     this.applyLocale();
     this.applySettings();
 
@@ -293,7 +301,7 @@ export class App implements CommandSink {
     } else if (w.status.over && !this.resultShown) {
       clearTimeout(this.resultTimer);
       this.showResult(w);
-    } else if (w.status.over && performance.now() >= this.resultGuardUntil) {
+    } else if (w.status.over && performance.now() >= this.resultGuardUntil && offersSortieAgain(this.lastMode)) {
       this.launch();
     }
   }
@@ -406,7 +414,7 @@ export class App implements CommandSink {
     this.resultShown = true;
     this.resultGuardUntil = performance.now() + RESULT_GUARD_MS;
     this.hud.hide();
-    this.result.show(world, this.lastRecord);
+    this.result.show(world, this.lastRecord, offersSortieAgain(this.lastMode));
   }
 
   // ---------- Options ----------
@@ -426,7 +434,7 @@ export class App implements CommandSink {
 
   private changeSettings(settings: Settings, preview: boolean): void {
     const sfx = this.settings.sfx;
-    this.settings = sanitizeSettings(settings, this.catalog.loadout.slots);
+    this.settings = unmuteOnVolumeChange(this.settings, sanitizeSettings(settings, this.catalog.loadout.slots));
     this.settingsStore.save(this.settings);
     this.applySettings();
     if (preview) this.renderer.previewFeel();
@@ -463,7 +471,9 @@ export class App implements CommandSink {
     const localeChanged = this.wantedLocale() !== getLocale();
     if (localeChanged) this.applyLocale();
     this.renderer.setFeel({ shake: s.shake, flash: s.flash });
-    this.audio.setVolumes(s.sfx, s.music);
+    const v = playVolumes(s);
+    this.audio.setVolumes(v.sfx, v.music);
+    for (const c of this.soundControls) c.render(s);
     document.documentElement.style.setProperty('--hud-scale', String(s.hudScale));
     const keys = JSON.stringify(s.keys);
     if (localeChanged || keys !== this.appliedKeys) {

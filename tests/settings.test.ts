@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { defaultKeys, defaultSettings, rebind, sanitizeSettings } from '../src/game/settings';
+import { defaultKeys, defaultSettings, playVolumes, rebind, sanitizeSettings, unmuteOnVolumeChange } from '../src/game/settings';
 import type { CommandSink, InputMode } from '../src/input/commands';
 import { KeyboardInput } from '../src/input/KeyboardInput';
 import { KeyMap, keyLabel } from '../src/input/keymap';
@@ -18,6 +18,16 @@ describe('settings', () => {
     expect(s.hudScale).toBe(1);
     expect(s.keys.dash).toEqual(['k']);
     expect(s.keys.release).toEqual([' ']); // not a list: default kept
+  });
+
+  it('mute silences both volumes and keeps them; moving a volume unmutes', () => {
+    const s = defaultSettings(4);
+    expect(sanitizeSettings({ muted: 'yes' }, 4).muted).toBe(false);
+    const muted = sanitizeSettings({ ...s, muted: true }, 4);
+    expect(playVolumes(muted)).toEqual({ sfx: 0, music: 0 });
+    expect(playVolumes({ ...muted, muted: false })).toEqual({ sfx: s.sfx, music: s.music });
+    expect(unmuteOnVolumeChange(muted, { ...muted, music: 0.25 }).muted).toBe(false);
+    expect(unmuteOnVolumeChange(muted, { ...muted, shake: 0.5 }).muted).toBe(true);
   });
 
   it('keep a key on the first action that names it, two keys at most', () => {
