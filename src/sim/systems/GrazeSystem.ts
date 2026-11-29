@@ -10,16 +10,17 @@ import type { World } from '../World';
  * Built per battle, so its tracking starts fresh.
  */
 export class GrazeSystem implements System {
-  /** Shots inside the graze zone, with the closest they came to the hull. */
-  private readonly near = new Map<FlyingShot, number>();
+  /** Shots inside the graze zone, with the closest they came to the hull and the step they were last seen. */
+  private readonly near = new Map<FlyingShot, NearMiss>();
   /** Shots that touched the ace. */
   private readonly touched = new WeakSet<FlyingShot>();
+  private step = 0;
 
   update(world: World): void {
     const P = activePlayer(world);
     if (!P) return;
     const radius = world.catalog.battle.player.superRelease.charge.graze.radius;
-    const live = this.near.size > 0 ? new Set(world.shots) : null;
+    const step = ++this.step;
     for (const p of world.shots) {
       if (p.kind === 'mortar' || p.team === P.team || this.touched.has(p)) continue;
       const edge = Math.hypot(p.x - P.x, p.y - P.y) - P.size * 0.5 - p.r;
@@ -27,19 +28,34 @@ export class GrazeSystem implements System {
         this.touched.add(p);
         this.near.delete(p);
       } else if (edge <= radius) {
-        this.near.set(p, Math.min(edge, this.near.get(p) ?? Infinity));
-      } else if (this.near.has(p)) {
-        noteGraze(world, P, this.near.get(p)!, 'shot');
-        this.near.delete(p);
+        const n = this.near.get(p);
+        if (n) {
+          n.edge = Math.min(edge, n.edge);
+          n.seen = step;
+        } else {
+          this.near.set(p, { edge, seen: step });
+        }
+      } else {
+        const n = this.near.get(p);
+        if (n) {
+          noteGraze(world, P, n.edge, 'shot');
+          this.near.delete(p);
+        }
       }
     }
-    // A shot that ran out of life inside the zone passed by; one that vanished on the ace was touched above.
-    if (live) {
-      for (const [p, edge] of this.near) {
-        if (live.has(p)) continue;
-        this.near.delete(p);
-        if (p.life <= 0) noteGraze(world, P, edge, 'shot');
-      }
+    // A tracked shot not seen this step is gone. One that ran out of life inside the zone passed
+    // by; one that vanished on the ace was touched above.
+    for (const [p, n] of this.near) {
+      if (n.seen === step) continue;
+      this.near.delete(p);
+      if (p.life <= 0) noteGraze(world, P, n.edge, 'shot');
     }
   }
+}
+
+interface NearMiss {
+  /** Closest the shot came to the hull. */
+  edge: number;
+  /** The GrazeSystem step it was last seen in. */
+  seen: number;
 }

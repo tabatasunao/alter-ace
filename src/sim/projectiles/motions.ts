@@ -164,39 +164,63 @@ function randomHostileNear(world: World, p: FlyingShot, radius: number): Unit | 
   return candidates.length ? candidates[Math.floor(world.random.next() * candidates.length)]! : null;
 }
 
+/** The sweep firstHit is resolving. One shared object, so the per-unit visitor allocates nothing. */
+const sweep = {
+  world: null as World | null,
+  p: null as FlyingShot | null,
+  ox: 0,
+  oy: 0,
+  sx: 0,
+  sy: 0,
+  l2: 0,
+  best: null as Unit | null,
+  bestT: 2,
+};
+
 /**
  * The first hostile unit the shot's path from (ox, oy) touched this step. A shot passes through a
  * unit that cannot be hit, which may count as the ace's close dodge.
  */
 function firstHit(world: World, p: FlyingShot, ox: number, oy: number): Unit | null {
-  const sx = p.x - ox;
-  const sy = p.y - oy;
-  const l2 = sx * sx + sy * sy;
-  let best: Unit | null = null;
-  let bestT = 2;
+  const s = sweep;
+  s.world = world;
+  s.p = p;
+  s.ox = ox;
+  s.oy = oy;
+  s.sx = p.x - ox;
+  s.sy = p.y - oy;
+  s.l2 = s.sx * s.sx + s.sy * s.sy;
+  s.best = null;
+  s.bestT = 2;
   world.grid.forEachInBox(
     Math.min(ox, p.x) - HIT_SEARCH_PAD,
     Math.min(oy, p.y) - HIT_SEARCH_PAD,
     Math.max(ox, p.x) + HIT_SEARCH_PAD,
     Math.max(oy, p.y) + HIT_SEARCH_PAD,
-    (u) => {
-      if (u.team === p.team || !u.alive) return;
-      if (p.hits && p.hits.includes(u.id)) return;
-      const rad = u.size * 0.5 + p.r;
-      let t = l2 ? ((u.x - ox) * sx + (u.y - oy) * sy) / l2 : 0;
-      t = t < 0 ? 0 : t > 1 ? 1 : t;
-      const dx = ox + sx * t - u.x;
-      const dy = oy + sy * t - u.y;
-      if (dx * dx + dy * dy > rad * rad) return;
-      if (!canBeHit(u)) {
-        noteBlockedHit(world, u);
-        return;
-      }
-      if (t < bestT) {
-        bestT = t;
-        best = u;
-      }
-    },
+    sweepVisit,
   );
+  const best = s.best;
+  s.world = s.p = s.best = null;
   return best;
+}
+
+function sweepVisit(u: Unit): void {
+  const s = sweep;
+  const p = s.p!;
+  if (u.team === p.team || !u.alive) return;
+  if (p.hits && p.hits.includes(u.id)) return;
+  const rad = u.size * 0.5 + p.r;
+  let t = s.l2 ? ((u.x - s.ox) * s.sx + (u.y - s.oy) * s.sy) / s.l2 : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const dx = s.ox + s.sx * t - u.x;
+  const dy = s.oy + s.sy * t - u.y;
+  if (dx * dx + dy * dy > rad * rad) return;
+  if (!canBeHit(u)) {
+    noteBlockedHit(s.world!, u);
+    return;
+  }
+  if (t < s.bestT) {
+    s.bestT = t;
+    s.best = u;
+  }
 }
