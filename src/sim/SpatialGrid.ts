@@ -122,20 +122,48 @@ export class SpatialGrid {
     }
   }
 
-  /** Visits each pair of units sharing a cell (for separation). */
-  forEachPairInCell(fn: (a: Unit, b: Unit) => void): void {
+  /**
+   * Visits, once each, every pair of units in the same cell and every pair across a cell border
+   * that may be within `reach` of each other (for separation): each unit is paired with the
+   * cells east, south-west, south and south-east of it that lie within `reach` of it.
+   */
+  forEachNearbyPair(reach: number, fn: (a: Unit, b: Unit) => void): void {
     const units = this.units;
-    for (let c = 0; c < this.cells; c++) {
-      let i = this.head[c]!;
-      while (i !== -1) {
-        const a = units[i]!;
-        let j = this.next[i]!;
-        while (j !== -1) {
-          fn(a, units[j]!);
-          j = this.next[j]!;
+    const { cols, rows, cellSize: cs } = this;
+    const far = cs - reach;
+    for (let cy = 0; cy < rows; cy++) {
+      for (let cx = 0; cx < cols; cx++) {
+        const c = cy * cols + cx;
+        let i = this.head[c]!;
+        while (i !== -1) {
+          const a = units[i]!;
+          let j = this.next[i]!;
+          while (j !== -1) {
+            fn(a, units[j]!);
+            j = this.next[j]!;
+          }
+          const lx = a.x - cx * cs;
+          const ly = a.y - cy * cs;
+          const east = cx + 1 < cols && lx > far;
+          const west = cx > 0 && lx < reach;
+          if (east) this.pairWithCell(a, c + 1, fn);
+          if (cy + 1 < rows && ly > far) {
+            if (west) this.pairWithCell(a, c + cols - 1, fn);
+            this.pairWithCell(a, c + cols, fn);
+            if (east) this.pairWithCell(a, c + cols + 1, fn);
+          }
+          i = this.next[i]!;
         }
-        i = this.next[i]!;
       }
+    }
+  }
+
+  private pairWithCell(a: Unit, cell: number, fn: (a: Unit, b: Unit) => void): void {
+    const units = this.units;
+    let j = this.head[cell]!;
+    while (j !== -1) {
+      fn(a, units[j]!);
+      j = this.next[j]!;
     }
   }
 
