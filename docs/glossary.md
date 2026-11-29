@@ -45,7 +45,7 @@ Terms used in the game, the code and these docs. Code names are in `code font`.
 | **Frame** | The ace's machine, built from points over five stats (speed, HP, reload, fire rate, dash) and named by the player |
 | **Frame build, preset** | Points per frame stat (`FrameBuild`); a preset is a named build in frames.json |
 | **Full Arms** | Space with a full gauge: an opening burst from every weapon, then for 3 s every weapon hardpoint fires, with damage taken halved (in code, `superRelease` and `release`) |
-| **Full Arms gauge** | The Full Arms charge, 0–1. Half full at sortie start; refilled by kills, close dodges and time |
+| **Full Arms gauge** | The Full Arms charge, 0–1. Half full at sortie start; refilled by kills, close dodges, near misses, damage taken and time |
 | **Hardpoint, slot** | One of the ace's four loadout positions, each holding a weapon |
 | **Healer** | A support class in both armies. Its heal pulse restores 15% of max HP to its army within 220 every 10 s (allied: the ace too) |
 | **Heavy beam** | The mega-beam's discharge look: glow layers around a white-hot core, with a muzzle flare (`look: "heavyBeam"`) |

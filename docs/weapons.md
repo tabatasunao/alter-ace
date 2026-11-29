@@ -133,6 +133,8 @@ Space, when the Full Arms gauge is full. The gauge is half full at the start of 
 | --- | --: |
 | An enemy destroyed by the ace | 1.2% (×2.5 within 320 of the ace) |
 | A close dodge ([mechanics.md](mechanics.md#close-dodge)) | 15% |
+| A near miss: enemy fire passing within 36 of the ace's hull without touching it | 0.8% per shot, 6% per lance or mega-beam |
+| Damage the ace takes | 50% per max HP of damage |
 | Time | 1.6% per second |
 
 When it starts:
