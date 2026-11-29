@@ -10,6 +10,7 @@ import { ProjectileSystem } from '../src/sim/systems/ProjectileSystem';
 import { ShieldSystem } from '../src/sim/systems/ShieldSystem';
 import { StalkSystem } from '../src/sim/systems/StalkSystem';
 import { SoldierAISystem } from '../src/sim/systems/SoldierAISystem';
+import { UnitTimersSystem } from '../src/sim/systems/UnitTimersSystem';
 import type { World } from '../src/sim/World';
 import { aceHit, addSoldier, arena, loadTestCatalog, readRawData } from './helpers';
 import { tm } from '../src/i18n';
@@ -170,6 +171,24 @@ describe('semi-aces', () => {
         expect(world.fx).toContainEqual(expect.objectContaining({ type: 'line', tone: 'semiAce' }));
       });
 
+      it('dashes the step its dash recharges, with no retry wait', () => {
+        const { world, duelist, target } = dashSetup();
+        duelist.cd = 0;
+        duelist.target = target;
+        duelist.retarget = 10;
+        duelist.skillCd = 0.1;
+        const timers = new UnitTimersSystem();
+        const ai = new SoldierAISystem();
+        let steps = 0;
+        while (!duelist.action && steps < 120) {
+          timers.update(world, 1 / 60);
+          ai.update(world, 1 / 60);
+          steps++;
+        }
+        expect(duelist.action?.sightLine?.target).toBe(target);
+        expect(steps).toBeLessThanOrEqual(8); // 0.1 s, not 0.1 s plus the 0.5 s retry
+      });
+
       it('misses a target that sidesteps after the line locks', () => {
         const { world, duelist, target } = dashSetup();
         fire(world, duelist, target);
@@ -184,7 +203,7 @@ describe('semi-aces', () => {
         const { world, duelist, target } = dashSetup();
         fire(world, duelist, target);
         duelist.action = null;
-        expect(fire(world, duelist, target)).toBe(false);
+        expect(fire(world, duelist, target)).toBe('notReady');
 
         const P = world.player!;
         const other = addSoldier(world, 'duelist', ENEMY, P.x + far, P.y);

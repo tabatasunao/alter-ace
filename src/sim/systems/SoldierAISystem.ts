@@ -66,7 +66,10 @@ export class SoldierAISystem implements System {
       u.cd -= dt * (u.buffT > 0 ? u.buffMul : 1);
       const behavior = unitBehaviorFor(w);
       if (u.cd <= 0 && d <= (behavior.reach?.(w) ?? w.range) && !u.action) {
-        if (behavior.fire({ world, unit: u, weapon: w, target: t }) === false) {
+        const result = behavior.fire({ world, unit: u, weapon: w, target: t });
+        if (result === 'notReady') {
+          // Not yet (a dash recharging): try again next step.
+        } else if (result === false) {
           u.cd = ai.aceCharges.retry;
         } else {
           const rate = closeFireRate(closeness(t, d, ai.closeAim), ai.closeAim);

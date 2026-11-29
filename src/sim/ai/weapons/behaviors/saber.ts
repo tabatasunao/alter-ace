@@ -26,7 +26,7 @@ export const saber: UnitWeaponBehavior<SaberUnitWeapon> = {
       return true;
     }
     const dash = w.dash;
-    if (!dash || u.skillCd > 0 || d > dash.range) return false;
+    if (!dash || u.skillCd > 0 || d > dash.range) return 'notReady';
     // A dash strike at the ace is a charged attack: it needs a turn.
     const delay = aceChargeDelay(world, u, target, dash.windup);
     if (delay === null) return false;
