@@ -49,19 +49,20 @@ Dependencies point downward only. `src/sim` does not import `render`, `ui`, `inp
 | 9 | `PlayerMovementSystem` | Steering, dash, saber lunge, walls |
 | 10 | `PlayerWeaponSystem` | Reloads, reticle, automatic fire (every weapon during Full Arms) |
 | 11 | `StalkSystem` | Enemy Duelists (classes with `nearAce`) that find the ace start stalking and rally packs; packs disband when the leader dies |
-| 12 | `SoldierAISystem` | Target selection, approach / kite / strafe, leashes, firing |
-| 13 | `UnitActionSystem` | Step unit actions (lance charges, saber lunges) |
-| 14 | `ProjectileSystem` | Move shots, resolve hits and splash |
-| 15 | `GrazeSystem` | Near misses: enemy shots that pass close to the ace without touching it charge Full Arms |
-| 16 | `EffectSystem` | Age visual effects (also during hit-stop) |
-| 17 | `ImpactSystem` | Settle shake and flash, count down the hit-stop gap (also during hit-stop) |
-| 18 | `BattleClockSystem` | Battle timer |
-| 19 | `ReinforcementSystem` | Enemy battalions from the east edge |
-| 20 | `AlertSystem` | One-time banners |
-| 21 | `PraiseSystem` | Kill milestone and streak banners |
-| 22 | `VictorySystem` | Victory when no enemies remain |
-| 23 | `CleanupSystem` | Remove dead units |
-| 24 | `FollowCameraSystem` | Camera follows the ace (also during hit-stop) |
+| 12 | `UnitTimersSystem` | Count down AI unit timers: hit flash, stagger, exposure, aura boost, skill cooldown |
+| 13 | `SoldierAISystem` | Target selection, approach / kite / strafe, leashes, firing |
+| 14 | `UnitActionSystem` | Step unit actions (lance charges, saber lunges) |
+| 15 | `ProjectileSystem` | Move shots, resolve hits and splash |
+| 16 | `GrazeSystem` | Near misses: enemy shots that pass close to the ace without touching it charge Full Arms |
+| 17 | `EffectSystem` | Age visual effects (also during hit-stop) |
+| 18 | `ImpactSystem` | Settle shake and flash, count down the hit-stop gap (also during hit-stop) |
+| 19 | `BattleClockSystem` | Battle timer |
+| 20 | `ReinforcementSystem` | Enemy battalions from the east edge |
+| 21 | `AlertSystem` | One-time banners |
+| 22 | `PraiseSystem` | Kill milestone and streak banners |
+| 23 | `VictorySystem` | Victory when no enemies remain |
+| 24 | `CleanupSystem` | Remove dead units |
+| 25 | `FollowCameraSystem` | Camera follows the ace (also during hit-stop) |
 
 `demoPipeline()` (hangar skirmish) runs the same systems except the ace systems (statuses, Full Arms, movement, weapons), `StalkSystem`, `GrazeSystem`, `ImpactSystem`, `BattleClockSystem`, `ReinforcementSystem`, `AlertSystem`, `PraiseSystem`, `VictorySystem` and `FollowCameraSystem`, and adds `DemoDirectorSystem` and `DemoCameraSystem`.
 
@@ -83,8 +84,8 @@ Every variant is a **strategy in a typed registry**, selected by name from the d
 | Visual effect | `Effect['type']` | `src/render/painters/effectPainters.ts` |
 | Damage modifier | – | `DAMAGE_RULES` in `src/sim/damageRules.ts`, per unit kind |
 | Timed unit behavior | – | `UnitAction` in `unit.action`, run by `UnitActionSystem` |
-| Ace buff | – | `Status` in `Player.statuses` (`src/sim/statuses.ts`); read with `statMul(P, stat)` |
-| Attack shape | – | `src/sim/attacks.ts` (`arcSlash`, `strikeLine` and the drawn beam `lineStrike`, `soldiersOnLine`, `fanOffset`, `launchShot`), shared by the ace and the AI |
+| Ace buff | – | `Status` in `Player.statuses` (`src/sim/statuses.ts`); read with `statMul(P, stat)`. A status without `remaining` lasts until `removeStatus` |
+| Attack shape | – | `src/sim/attacks.ts` (`arcSlash`, `strikeLine` and the drawn beam `lineStrike`, `soldiersOnLine`, `fanOffset`, `spreadAngle`, `launchShot`), shared by the ace and the AI |
 
 Checks:
 
@@ -144,9 +145,9 @@ For a new behavior:
 2. Implement `UnitWeaponBehavior` in `src/sim/ai/weapons/behaviors/`.
 3. Register it in `src/sim/ai/weapons/registry.ts`.
 
-A unit can be thrown with `knockBack` (`src/sim/ai/knockback.ts`), a `UnitAction` that replaces its current one. `UnitActionSystem` keeps an action that a finishing one started (a lunge whose slash clashes ends in a knockback). Saber-meets-saber rules live in `src/sim/clash.ts`; a `UnitAction` with `blade: true` is a saber swing.
+A unit can be thrown with `knockBack` (`src/sim/ai/knockback.ts`), a `UnitAction` that replaces its current one. `UnitActionSystem` keeps an action that a finishing one started (a lunge whose slash clashes ends in a knockback). Saber-meets-saber rules live in `src/sim/clash.ts`: `saberSlash` builds both the ace's and the AI's slash, and a `UnitAction` with `blade: true` is a saber swing. The ace holds a blade when its active weapon's behavior sets `parries` (`holdsBlade` in `src/sim/weapons/capabilities.ts`).
 
-The AI handles targeting, range and cooldown; an optional `reach` lets `fire` be called from beyond the weapon's `range` (the saber's dash strike). `fire` may return `false` to hold fire; the AI then retries after `ai.aceCharges.retry` (the lance and the dash strike do this when they have no turn at the ace, `src/sim/ai/aceCharges.ts`). A weapon that takes time sets `unit.action` to a `UnitAction` (see `LanceCharge`, and the saber's `DashWindup` and `Glide`): `step` runs each frame until it returns true, `holdsAI` says whether the AI waits, and an optional `sightLine` is drawn by `SightLineLayer`. A finishing action may hand over to the next (a dash strike's wind-up becomes a lunge, a lunge a hop back). Actions that move the unit use `moveUnit` (`src/sim/ai/unitMotion.ts`), which keeps it inside the field. A stun or death cancels the action.
+The AI handles targeting, range and cooldown; an optional `reach` lets `fire` be called from beyond the weapon's `range` (the saber's dash strike). `fire` may return `false` to hold fire; the AI then retries after `ai.aceCharges.retry` (the lance and the dash strike do this when they have no turn at the ace, `src/sim/ai/aceCharges.ts`). It returns `'notReady'` when it cannot fire at the target yet (the saber's dash still recharging); the AI tries again the next step with no wait. A weapon that takes time sets `unit.action` to a `UnitAction` (see `LanceCharge`, and the saber's `DashWindup` and `Glide`): `step` runs each frame until it returns true, `holdsAI` says whether the AI waits, and an optional `sightLine` is drawn by `SightLineLayer`. A finishing action may hand over to the next (a dash strike's wind-up becomes a lunge, a lunge a hop back). Actions that move the unit use `moveUnit` (`src/sim/ai/unitMotion.ts`), which keeps it inside the field. A stun or death cancels the action.
 
 ### A new damage modifier
 
@@ -178,7 +179,7 @@ Write a `System` and add it to `battlePipeline()`. Player input: add a method to
 
 ### A new input device
 
-Implement `MoveInput` for movement and call `CommandSink` methods for buttons. Add it to `combineMoveInputs` in `App`. A new rebindable key action is an entry in `actionList` and `defaultKeys` (`src/game/settings.ts`) and a case in `KeyboardInput`.
+Implement `MoveInput` for movement and call `CommandSink` methods for buttons. Add it to `combineMoveInputs` in `App`. A new rebindable key action is an entry in `ACTIONS_BEFORE_SLOTS` or `ACTIONS_AFTER_SLOTS` (`src/data/actions.ts`), a default in `defaultKeys` (`src/game/settings.ts`) and a case in `KeyboardInput`.
 
 ## Balance test
 
