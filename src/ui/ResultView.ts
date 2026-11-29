@@ -33,8 +33,11 @@ export class ResultView {
     cancelAnimationFrame(this.countUp);
   }
 
-  show(world: World, record: SortieRecord): void {
+  /** `again`: whether Sortie again is offered (its button is grayed out and its key hint hidden when not). */
+  show(world: World, record: SortieRecord, again = true): void {
     this.root.hidden = false;
+    byId<HTMLButtonElement>('btnAgain').disabled = !again;
+    byId('rAgainHint').hidden = !again;
     const s = world.stats;
     const win = world.status.win;
     const rating = rateSortie(world);

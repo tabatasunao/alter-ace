@@ -89,7 +89,7 @@ Weapons do not fire during a Beam Saber lunge or a dash.
 | Hangar | Enter, Space | Launch sortie (when no button or field has focus). On a first visit: start the tutorial |
 | Launch sequence | Any key, click | Skip to the launch |
 | Sortie over, before the result card | Any key | Show the result card now |
-| Result card | Space, Enter or any other key | Sortie again. Ignored for the first 0.45 s of the card |
+| Result card | Space, Enter or any other key | Sortie again. Ignored for the first 0.45 s of the card, and after the first mission |
 | Result card | Esc | Back to the hangar |
 
 ## Hangar
@@ -97,6 +97,7 @@ Weapons do not fire during a Beam Saber lunge or a dash.
 | Element | Contents |
 | --- | --- |
 | Language | Top right: English, 日本語, 简体中文, 한국어, each in its own script. Switches all game text at once and is saved in the browser. Until a language is picked, the browser's language is used if it is one of these, otherwise English |
+| Sound | Top right, after the languages: the sound controls ([Sound controls](#sound-controls)) |
 | Frame | The ALTER's name (up to 16 characters; empty falls back to ALTER), and 25 points to spend over speed, HP, reload, fire rate and dash, up to 10 on each: − and + on each stat, or a click on its segments (a click on the top filled segment takes that point back). Presets (Swift, Quickdraw, Vanguard) fill in a whole build. Unspent points show in the launch bar ([weapons.md](weapons.md#frames)) |
 | Aim mode | One of six ([weapons.md](weapons.md#aim-modes)). Can be changed during battle |
 | Enemy army | Slider, 300–600. Below it: the best rating and rank against this army size (or, before a victory, the furthest share of it destroyed), and the enemy field guide, folded by default, listing every unit class with its shape, weapon, armor and traits |
@@ -114,6 +115,15 @@ Audio starts with the first click or key press (browsers block it before one). T
 
 The ace's weapons sound on every shot. Explosions, unit deaths, enemy beams and enemy fire sound by where they are: quieter and panned to the side away from the middle of the view, silent far beyond its edge. Allied fire is silent. A dash, Full Arms, hits on the ace, close dodges, saber clashes, banners and the launch sequence each have their own sound.
 
+### Sound controls
+
+The hangar (top right) and the battle HUD (under the minimap) both carry the same two buttons:
+
+- **Speaker:** mutes all sound, or turns it back on. It shows a red ✕ while muted. Muting keeps both volumes, and the choice is saved in the browser.
+- **Volume:** opens the effects and music volume sliders (the same settings as in Options, 0–100% in steps of 10). Moving either one turns sound back on. A click anywhere else closes them.
+
+In battle the buttons stay out of the keyboard's reach (Space and Enter belong to the game), and a slider gives the keys back once it is let go.
+
 ## Tutorial mission
 
 A short mission that teaches the controls one at a time. The ace flies its current loadout alone, without allies, against small enemy groups. It starts at a first visit (the hangar's tutorial card, or Enter) or from **Tutorial** in the hangar's launch bar, and it goes through the launch sequence like a sortie.
@@ -129,7 +139,7 @@ A short mission that teaches the controls one at a time. The ace flies its curre
 
 When a stage starts, the battlefield shifts in whole sectors (1000) so the ace is near its middle; the camera shifts with it, so nothing jumps on screen and the ace keeps flying, and only the minimap and the sector labels show the change. Each stage's enemies deploy east of the ace when the stage starts, 400 beyond the east edge of the view (at least 700 from the ace), and close in; in a stage with waves, the next wave deploys the same way 1.5 s after the last one is destroyed. Only the next ring of stage 1 shows at a time. In stage 4, if no hardpoint carries a beam weapon, a kill with any weapon counts. The objective line above the hardpoints shows the stage number, the objective and its current keys (on touch screens, the button or gesture instead), and a check mark once the stage is cleared. Over the ace, a count shows how far along the stage is: kills toward the kill goal in stage 4 (00/12), else destroyed/total for the stage's enemies over all its waves (for example 07/36; the total grows if a group has to come again), or else rings reached or dashes done; and turns gold once complete. With a keyboard, the stage's keys also show as large key caps just under the ace; a cap lights up while its key is held or just after it is pressed, a recharging dash shows grey and fills as it charges, and under the caps the last key pressed shows for a moment (in the accent color when it is one of the stage's keys). Once Full Arms is used in stage 6, the objective changes to destroying every enemy left. If the last wave is destroyed before the stage's other goals are met, the same group deploys again 1.5 s later, as often as needed. A banner marks each cleared stage, and the next stage starts 1.2 s later. The ace's HP never drops below 20% of its max HP, so the tutorial cannot be lost. The HUD shows no allied force panel, and the enemy count includes the groups still to come.
 
-Clearing the last stage ends the mission with a **Tutorial complete** banner. 4.5 s later the first mission starts on its own, without the launch sequence. The battlefield shifts the same way, and the ace carries on exactly as it was (position and motion, HP, Full Arms gauge or a Full Arms still running, ammo and reloads, active weapon, aim mode, dash recharge), the camera keeps its zoom, and the screen shakes and flashes as **Begin first mission** flashes across the middle of the screen. 30 allies deploy just off the west edge of the view and 150 enemies just off the east edge, all at once with no reserve, and close in. The enemy army has exactly one Commander and one of each semi-ace; the rest follow the usual enemy mix. Enter starts the mission before the 4.5 s are up, and Esc returns to the hangar instead. In every other way it is a normal sortie: it ends with the result card, counts toward bests (at 150 enemies) and weapon medals, and **Restart sortie** in its pause card restarts it with a fresh ace where the ace is, again without the launch sequence. During the tutorial, **Restart sortie** restarts the tutorial. The tutorial counts toward no rating, best, furthest share or weapon medal. Completing it, or launching any normal sortie, ends the first visit.
+Clearing the last stage ends the mission with a **Tutorial complete** banner. 4.5 s later the first mission starts on its own, without the launch sequence. The battlefield shifts the same way, and the ace carries on exactly as it was (position and motion, HP, Full Arms gauge or a Full Arms still running, ammo and reloads, active weapon, aim mode, dash recharge), the camera keeps its zoom, and the screen shakes and flashes as **Begin first mission** flashes across the middle of the screen. 30 allies deploy just off the west edge of the view and 150 enemies just off the east edge, all at once with no reserve, and close in. The enemy army has exactly one Commander and one of each semi-ace; the rest follow the usual enemy mix. Enter starts the mission before the 4.5 s are up, and Esc returns to the hangar instead. In every other way it is a normal sortie: it ends with the result card (where **Sortie again** is grayed out, since it would start a normal sortie; **Back to hangar** goes on), counts toward bests (at 150 enemies) and weapon medals, and **Restart sortie** in its pause card restarts it with a fresh ace where the ace is, again without the launch sequence. During the tutorial, **Restart sortie** restarts the tutorial. The tutorial counts toward no rating, best, furthest share or weapon medal. Completing it, or launching any normal sortie, ends the first visit.
 
 ## Pause
 
@@ -137,7 +147,7 @@ The pause card lists the main keys and has **Resume**, **Restart sortie** (a new
 
 ## Options
 
-Options open from the hangar and from the pause card. Every change applies at once and is saved in the browser. **Reset to defaults** restores every setting on the card; the language is unchanged.
+Options open from the hangar and from the pause card. Every change applies at once and is saved in the browser. **Reset to defaults** restores every setting on the card; the language and mute are unchanged.
 
 | Setting | Values | Effect |
 | --- | --- | --- |
@@ -145,6 +155,8 @@ Options open from the hangar and from the pause card. Every change applies at on
 | Screen flash | 0–100%, steps of 10 | Scales screen flashes and the red screen edges when the ace is hit. A change plays a sample flash |
 | Effects volume | 0–100%, steps of 10 (default 80%) | Weapons, explosions, warnings and the interface. A change plays a sample sound |
 | Music volume | 0–100%, steps of 10 (default 60%) | Hangar and battle music |
+
+Moving either volume turns sound back on if it was muted with the speaker button.
 | HUD size | Normal, Large (115%), Larger (130%) | Scales the whole HUD. A bigger HUD switches to its narrower layouts at wider screens |
 | Keys | Up to two keys per action | Click a key, then press the new one. Esc cancels; Delete or Backspace clears it. A key does one thing: binding it takes it from its old action. Tab, F5, F11, F12 and the system keys cannot be bound |
 
@@ -156,7 +168,7 @@ The system setting for reduced motion scales shake and flash down further, to 30
 | --- | --- |
 | Top left | **Hostile:** enemies left in the whole army, and how many are in reserve. **Friendly:** allies alive, and the line state: holding, breaking (under 40 left) or fallen |
 | Top center | Battle clock and the ace's kill count |
-| Top right | Minimap and pause button |
+| Top right | Minimap; under it the sound controls ([Sound controls](#sound-controls)) and the pause button |
 | Center | Banners |
 | Bottom left | The ALTER's name, HP bar in ten segments (red when critical) with the HP readout, Dash chip, and Full Arms chip |
 | Bottom center | The four hardpoints, each with its key. A weapon shows its ammo, "Reloading" with a progress bar, or ∞. The active weapon is highlighted. In the tutorial, the objective line sits above them |
