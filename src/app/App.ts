@@ -4,7 +4,7 @@ import type { Catalog } from '../data/catalog';
 import { FIRST_SORTIE, learn, recordSortie, sanitizeCareer, TUTORIAL_DONE, type Career, type CareerStore, type SortieRecord } from '../game/career';
 import { LoadoutEditor, sanitizeLoadout } from '../game/loadout';
 import type { LoadoutStore } from '../game/loadoutStore';
-import { rateSortie } from '../game/rating';
+import { snapshotSortie, type SortieSnapshot } from '../game/snapshot';
 import { actionList, defaultSettings, playVolumes, sanitizeSettings, slotAction, unmuteOnVolumeChange, type ActionId, type Settings, type SettingsStore } from '../game/settings';
 import { SoundControlView } from '../ui/SoundControlView';
 import { textKeys } from '../data/textKeys';
@@ -99,7 +99,8 @@ export class App implements CommandSink {
   private resultGuardUntil = 0;
   /** Where the options card was opened from. */
   private optionsFrom: 'hangar' | 'pause' | null = null;
-  /** The finished sortie's career record, for the result card. */
+  /** The finished sortie as it ended, and its career record, for the result card. */
+  private lastSortie: SortieSnapshot | null = null;
   private lastRecord: SortieRecord | null = null;
   /** What the last launch started, so Restart repeats it. */
   private lastMode: SortieMode = 'battle';
@@ -416,11 +417,11 @@ export class App implements CommandSink {
     if (this.resultShown) return;
     // After the tutorial there is no result card: the follow-up battle starts.
     if (world.mode === 'tutorial') return this.startSortie('afterTutorial');
-    if (!this.lastRecord) return;
+    if (!this.lastRecord || !this.lastSortie) return;
     this.resultShown = true;
     this.resultGuardUntil = performance.now() + RESULT_GUARD_MS;
     this.hud.hide();
-    this.result.show(world, this.lastRecord, offersSortieAgain(this.lastMode));
+    this.result.show(world, this.lastSortie, this.lastRecord, offersSortieAgain(this.lastMode));
   }
 
   // ---------- Options ----------
@@ -575,15 +576,15 @@ export class App implements CommandSink {
   }
 
   /** Adds a finished sortie to the career (weapon kills, best score) and saves it. */
-  private recordCareer(world: World): SortieRecord {
-    const rating = rateSortie(world);
+  private recordCareer(sortie: SortieSnapshot): SortieRecord {
+    const { stats } = sortie;
     const record = recordSortie(
       this.career,
       {
-        enemies: world.stats.enemyTotal,
-        killsBy: world.stats.killsBy,
-        score: rating?.score ?? null,
-        progress: 1 - world.enemiesLeft / Math.max(1, world.stats.enemyTotal),
+        enemies: stats.enemyTotal,
+        killsBy: stats.killsBy,
+        score: sortie.rating?.score ?? null,
+        progress: 1 - sortie.enemiesLeft / Math.max(1, stats.enemyTotal),
       },
       this.catalog.loadout.medals,
     );
@@ -604,7 +605,10 @@ export class App implements CommandSink {
         : mode === 'afterTutorial' && prev
           ? createFollowUpWorld(this.catalog, random, setup, viewport, prev, prev.mode === 'tutorial')
           : createBattleWorld(this.catalog, random, setup, viewport);
+    // The battle runs on behind the result card; after the end banner, its banners stay quiet.
+    let ended = false;
     world.events.on('banner', ({ msg, tone, minor }) => {
+      if (ended) return;
       this.banner.show(tm(msg), tone, minor);
       if (tone) this.audio.play(tone === 'good' ? 'bannerGood' : 'bannerWarn');
     });
@@ -613,12 +617,16 @@ export class App implements CommandSink {
       this.audio.play('uiDeny');
     });
     world.events.on('battleEnded', () => {
+      ended = true;
       this.resetInput();
       this.audio.playMusic(world.status.win ? 'victory' : null);
       if (!world.status.win) this.audio.play('defeat');
       // The tutorial mission is practice: it counts toward no career record.
       if (world.mode === 'tutorial') this.learnControl(TUTORIAL_DONE);
-      else this.lastRecord = this.recordCareer(world);
+      else {
+        this.lastSortie = snapshotSortie(world);
+        this.lastRecord = this.recordCareer(this.lastSortie);
+      }
       const delay = world.mode === 'tutorial' ? this.catalog.armies.tutorial.followUp.delay : this.catalog.battle.timing.resultDelay;
       this.resultTimer = window.setTimeout(() => {
         if (this.world === world) this.showResult(world);

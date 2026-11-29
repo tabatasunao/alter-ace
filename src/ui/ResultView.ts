@@ -2,7 +2,8 @@ import { medalBadge } from './damageText';
 import { formatClock } from '../core/math';
 import type { World } from '../sim/World';
 import { medalProgress, type SortieRecord } from '../game/career';
-import { nextRank, rateSortie, type SortieRating } from '../game/rating';
+import { nextRank, type SortieRating } from '../game/rating';
+import type { SortieSnapshot } from '../game/snapshot';
 import { defeatTip } from '../game/tips';
 import type { KeyMap } from '../input/keymap';
 import { byId, escapeHtml } from './dom';
@@ -33,15 +34,18 @@ export class ResultView {
     cancelAnimationFrame(this.countUp);
   }
 
-  /** `again`: whether Sortie again is offered (its button is grayed out and its key hint hidden when not). */
-  show(world: World, record: SortieRecord, again = true): void {
+  /**
+   * `sortie`: the numbers as they stood when the battle ended (`world` supplies the ace and the data).
+   * `again`: whether Sortie again is offered (its button is grayed out and its key hint hidden when not).
+   */
+  show(world: World, sortie: SortieSnapshot, record: SortieRecord, again = true): void {
     this.root.hidden = false;
     byId<HTMLButtonElement>('btnAgain').disabled = !again;
     byId('rAgainHint').hidden = !again;
-    const s = world.stats;
-    const win = world.status.win;
-    const rating = rateSortie(world);
-    const remaining = world.enemiesLeft;
+    const s = sortie.stats;
+    const win = sortie.win;
+    const rating = sortie.rating;
+    const remaining = sortie.enemiesLeft;
 
     byId('rEyebrow').textContent = win ? t('result.complete') : t('result.failed');
     byId('rTitle').textContent = win ? t('result.winTitle') : t('result.lossTitle', { name: world.player!.frame.name });
@@ -50,18 +54,18 @@ export class ResultView {
     const text = byId('rRankText');
     const tip = byId('rTip');
     if (rating) {
-      text.innerHTML = `<b>${t('result.rating')} <span class="score">0</span></b>${factorRows(world, rating)}${bestLine(s.enemyTotal, rating, record)}${nextRankLine(world, rating)}`;
+      text.innerHTML = `<b>${t('result.rating')} <span class="score">0</span></b>${factorRows(world, sortie, rating)}${bestLine(s.enemyTotal, rating, record)}${nextRankLine(world, rating)}`;
       this.animateScore(text.querySelector<HTMLElement>('.score')!, rating.score);
       tip.hidden = true;
     } else {
       text.innerHTML = `<b>${t('result.noRating')}</b>${progressLine(record)}`;
       const map = this.keys();
-      tip.innerHTML = `<b>${t('result.tip')}</b>${escapeHtml(tm(defeatTip({ world, key: (a) => map.label(a) })))}`;
+      tip.innerHTML = `<b>${t('result.tip')}</b>${escapeHtml(tm(defeatTip({ world, sortie, key: (a) => map.label(a) })))}`;
       tip.hidden = false;
     }
 
     const stats: [string, string][] = [
-      [t('result.stat.time'), formatClock(world.status.endAt)],
+      [t('result.stat.time'), formatClock(sortie.endAt)],
       [t('result.stat.kills'), `${s.kills}`],
       [t('result.stat.enemyLeft'), `${remaining} / ${s.enemyTotal}`],
       [t('result.stat.allies'), `${Math.max(0, s.allyAlive)} / ${s.allyTotal}`],
@@ -123,11 +127,11 @@ export class ResultView {
 }
 
 /** The three factors behind the score, each with what drove it. */
-function factorRows(world: World, r: SortieRating): string {
-  const s = world.stats;
+function factorRows(world: World, sortie: SortieSnapshot, r: SortieRating): string {
+  const s = sortie.stats;
   const maxHp = world.player?.maxHp ?? 1;
   const rows: [string, number, string][] = [
-    [t('result.factor.pace'), r.pace, t('result.factor.paceWhy', { time: formatClock(world.status.endAt), par: formatClock(r.par) })],
+    [t('result.factor.pace'), r.pace, t('result.factor.paceWhy', { time: formatClock(sortie.endAt), par: formatClock(r.par) })],
     [t('result.factor.integrity'), r.integrity, t('result.factor.integrityWhy', { x: (s.dmgTaken / maxHp).toFixed(1) })],
     [t('result.factor.line'), r.line, t('result.factor.lineWhy', { alive: Math.max(0, s.allyAlive), total: s.allyTotal })],
   ];

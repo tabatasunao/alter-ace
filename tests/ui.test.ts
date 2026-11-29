@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nextRank, rankLetter, rateSortie } from '../src/game/rating';
 import { defeatTip } from '../src/game/tips';
+import { snapshotSortie } from '../src/game/snapshot';
 import { describeWeapon } from '../src/ui/HangarView';
 import { slotLabel, unitTraitLines } from '../src/ui/damageText';
 import { arena, battle, loadFixtureCatalog, loadTestCatalog } from './helpers';
@@ -91,12 +92,29 @@ describe('UI text and rules', () => {
   it('gives a lost sortie one tip: an unused Full Arms first, then the dash, then matchups', () => {
     const world = arena(catalog);
     const key = (a: string) => `<${a}>`;
+    const tip = () => tm(defeatTip({ world, sortie: snapshotSortie(world), key }));
     world.player!.releaseCharge = 1;
-    expect(tm(defeatTip({ world, key }))).toMatch(/^Full Arms was ready.*<release>/);
+    expect(tip()).toMatch(/^Full Arms was ready.*<release>/);
     world.player!.releaseCharge = 0.5;
-    expect(tm(defeatTip({ world, key }))).toMatch(/^Dash \(<dash>\)/);
+    expect(tip()).toMatch(/^Dash \(<dash>\)/);
     world.stats.dodges = 1;
-    expect(tm(defeatTip({ world, key }))).toMatch(/armor/);
+    expect(tip()).toMatch(/armor/);
+  });
+
+  it('keeps the sortie as it ended while the battle runs on behind the result card', () => {
+    const world = battle(catalog);
+    const s = world.stats;
+    world.endBattle(true);
+    s.killsBy.rifle = 3;
+    const sortie = snapshotSortie(world);
+    s.allyAlive -= 10;
+    s.dmgTaken += 500;
+    s.killsBy.rifle = 9;
+    s.enemyQueue.push('x');
+    expect(sortie.stats.allyAlive).toBe(s.allyAlive + 10);
+    expect(sortie.stats.killsBy.rifle).toBe(3);
+    expect(sortie.enemiesLeft).toBe(world.enemiesLeft - 1);
+    expect(sortie.rating!.score).toBeGreaterThan(rateSortie(world)!.score);
   });
 });
 

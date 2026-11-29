@@ -30,7 +30,7 @@ ALTER is a top-down, real-time 2D mass battle game that runs in the browser. Eve
    - **Banners:** a center-screen message marks reinforcements, an enemy Duelist and its pack starting to hunt the ace, an enemy Commander or semi-ace destroyed, half the allies lost, all allies lost, the final reserves deployed, and the ace's HP falling below 25%.
    - **Praise banners:** every 100 ace kills, 25 kills within 4 s, and Full Arms downing 10 or more. A praise banner never replaces another banner still on show.
 5. **End.** Victory when no enemy is left on the field or in reserve. Defeat when the ace is destroyed. Losing every ally does not end the sortie.
-6. **Result.** After 2.4 s (once the battle-end slow motion has played out), or at once on any key.
+6. **Result.** After 2.4 s (once the battle-end slow motion has played out), or at once on any key. The battle runs on behind the card without banners, and the card and the career record show the sortie as it stood when it ended.
    - **Victory:** rating and rank with their factors, the best rating for this army size, and the score the next rank takes at this army size.
    - **Defeat:** titled with the ALTER's name ("<name> was destroyed"), the share of the army destroyed on a bar, marked with the furthest share for this army size, and one tip. The tip is the first that applies: Full Arms was ready when the ace went down; no close dodge; otherwise, weapon and armor matchups.
    - **Both:** battle time, kills, enemies left, allies alive, damage taken, close dodges, kills per weapon with each weapon's progress to its next medal, and medals earned. Weapon kills count toward medals in won and lost sorties.
