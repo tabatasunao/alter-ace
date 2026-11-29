@@ -4,12 +4,6 @@ import { kick } from './impact';
 import type { World } from './World';
 import { msg } from './messages';
 
-/** Whether the ace has its Beam Saber out: the active hardpoint holds a saber. */
-export function holdsBlade(P: Player): boolean {
-  const slot = P.slots[P.active];
-  return slot?.def.behavior === 'saber';
-}
-
 /** Whether a unit is swinging a saber right now (a saber lunge in progress). */
 export function swingingBlade(u: Unit): u is Soldier {
   return u.kind === 'soldier' && u.action?.blade === true;

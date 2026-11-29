@@ -12,6 +12,7 @@ import type { WeaponBehavior } from '../WeaponBehavior';
  * of being cut.
  */
 export const saber: WeaponBehavior<SaberWeapon> = {
+  parries: true,
   fire({ world, player: P, weapon: w, targets, angle }) {
     const t = targets[0]!;
     const distance = Math.hypot(t.x - P.x, t.y - P.y);
