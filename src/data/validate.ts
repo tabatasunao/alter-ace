@@ -46,12 +46,23 @@ export function validateGameData(d: GameData): string[] {
       check(st.still > 0 && st.moving > 0, `weapons.${w.id}.steady: still and moving must be > 0`);
       check(st.fullBelow >= 0 && st.fullBelow <= 1 && st.fullBonus >= 1, `weapons.${w.id}.steady: fullBelow must be 0–1 and fullBonus >= 1`);
     }
-    if (w.behavior === 'shotgun') check(w.pellets >= 1 && w.knock.push >= 0 && w.knock.time > 0 && w.jolt.distance >= 0 && w.jolt.time > 0 && w.jolt.carry >= 0, `weapons.${w.id}: need pellets >= 1, knock.push >= 0, knock.time > 0, jolt.distance and jolt.carry >= 0 and jolt.time > 0`);
+    if (w.behavior === 'shotgun') check(w.pellets >= 1 && w.knock?.push >= 0 && w.knock?.time > 0 && w.jolt?.distance >= 0 && w.jolt?.time > 0 && w.jolt?.carry >= 0, `weapons.${w.id}: need pellets >= 1, knock.push >= 0, knock.time > 0, jolt.distance and jolt.carry >= 0 and jolt.time > 0`);
     if (w.swingZoom !== undefined) check(w.swingZoom > 0, `weapons.${w.id}.swingZoom must be > 0`);
     if (w.behavior === 'sniper') check(w.sight >= 0 && w.sight < w.interval && w.beamWidth > 0, `weapons.${w.id}: need 0 <= sight < interval and beamWidth > 0`);
     if (w.behavior === 'mortar') {
-      check(w.stun.radius > 0 && w.stun.time > 0 && w.stun.exposedMul >= 1, `weapons.${w.id}.stun: need radius > 0, time > 0 and exposedMul >= 1`);
+      check(w.stun?.radius > 0 && w.stun?.time > 0 && w.stun?.exposedMul >= 1, `weapons.${w.id}.stun: need radius > 0, time > 0 and exposedMul >= 1`);
       check(w.track >= 0, `weapons.${w.id}.track must be >= 0`);
+      check(w.flight > 0 && w.splash > 0 && w.splashDmg >= 0 && Number.isFinite(w.leadFactor), `weapons.${w.id}: need flight and splash > 0, splashDmg >= 0 and a number leadFactor`);
+    }
+    if (w.behavior === 'bullet' || w.behavior === 'beam' || w.behavior === 'shotgun' || w.behavior === 'missile') {
+      check(w.speed > 0 && w.dmg > 0, `weapons.${w.id}: speed and dmg must be > 0`);
+    }
+    if (w.behavior === 'missile') {
+      check(Number.isInteger(w.salvo) && w.salvo > 0, `weapons.${w.id}.salvo must be a whole number > 0`);
+      check(w.launchSpeed > 0 && w.life > 0 && w.splash >= 0 && w.splashDmg >= 0, `weapons.${w.id}: need launchSpeed and life > 0, splash and splashDmg >= 0`);
+    }
+    if (w.behavior === 'saber') {
+      check(w.lungeDuration > 0 && w.stopDistance >= 0 && w.iframes >= 0 && w.slash > 0, `weapons.${w.id}: need lungeDuration and slash > 0, stopDistance and iframes >= 0`);
     }
   }
 
@@ -72,7 +83,9 @@ export function validateGameData(d: GameData): string[] {
 
   for (const w of d.weapons.weapons) {
     check(w.mag === null || (Number.isInteger(w.mag) && w.mag > 0), `weapons.${w.id}.mag must be null or a whole number > 0`);
+    check(w.mag === null || w.reload > 0, `weapons.${w.id}.reload must be > 0 with a magazine`);
     check(w.interval > 0, `weapons.${w.id}.interval must be > 0`);
+    check(w.range > 0 && w.dmg >= 0, `weapons.${w.id}: need range > 0 and dmg >= 0`);
     check(w.burstArc === undefined || (w.burstArc > 0 && w.burstArc <= 360), `weapons.${w.id}.burstArc must be in (0, 360]`);
     check(damageTypeIds.has(w.damageType), `weapons.${w.id}.damageType: unknown damage type "${w.damageType}"`);
     if (w.behavior === 'missile') check(w.homingDelay >= 0 && w.homingDelay < w.life, `weapons.${w.id}: need 0 <= homingDelay < life`);
@@ -114,6 +127,8 @@ export function validateGameData(d: GameData): string[] {
     check(unitWeaponIds.has(c.weapon), `units.${c.id}.weapon: unknown unit weapon "${c.weapon}"`);
     check(c.enemyWeapon === undefined || unitWeaponIds.has(c.enemyWeapon), `units.${c.id}.enemyWeapon: unknown unit weapon "${c.enemyWeapon}"`);
     if (c.heal) check(c.heal.interval > 0 && c.heal.radius > 0 && c.heal.amount > 0 && c.heal.amount <= 1, `units.${c.id}.heal: need interval > 0, radius > 0 and 0 < amount <= 1`);
+    check(c.hp > 0 && c.speed > 0 && c.size > 0, `units.${c.id}: hp, speed and size must be > 0`);
+    check(!c.aura || (c.aura.radius > 0 && c.aura.fireRateMul > 0), `units.${c.id}.aura: radius and fireRateMul must be > 0`);
     check(c.kiteDistance === undefined || c.kiteDistance > 0, `units.${c.id}.kiteDistance must be > 0`);
     check(c.aceHitMul === undefined || c.aceHitMul > 0, `units.${c.id}.aceHitMul must be > 0`);
     check(c.nearAce === undefined || c.nearAce > 0, `units.${c.id}.nearAce must be > 0`);
@@ -129,6 +144,7 @@ export function validateGameData(d: GameData): string[] {
   // Aim modes
   for (const key of duplicates(d.aimModes.modes.map((m) => m.key))) errors.push(`aimModes: key "${key}" is used twice`);
   for (const m of d.aimModes.modes) check(m.key.length === 1, `aimModes.${m.id}.key must be one character`);
+  check(d.aimModes.reticleInterval > 0, 'aimModes.reticleInterval must be > 0');
 
   // Armies
   const classIds = new Set(d.units.classes.map((c) => c.id));
@@ -169,12 +185,15 @@ export function validateGameData(d: GameData): string[] {
     for (const s of tu.stages) {
       const at = `armies.tutorial.${s.id}`;
       check(typeof s.text === 'string' && s.text.length > 0 && typeof s.touchText === 'string' && s.touchText.length > 0, `${at}: needs text and touchText`);
-      check(Array.isArray(s.keys) && s.keys.every((k) => TUTORIAL_KEYS.has(k)), `${at}.keys: each must be an action id or "slots"`);
-      check(s.keys.length === 0 || s.text.includes('{keys}'), `${at}: text with keys must contain {keys}`);
+      const keys = Array.isArray(s.keys) ? s.keys : [];
+      check(Array.isArray(s.keys) && keys.every((k) => TUTORIAL_KEYS.has(k)), `${at}.keys: each must be an action id or "slots"`);
+      check(keys.length === 0 || (typeof s.text === 'string' && s.text.includes('{keys}')), `${at}: text with keys must contain {keys}`);
+      const spawn = Array.isArray(s.spawn) ? s.spawn : [];
+      check(Array.isArray(s.spawn), `${at}.spawn must be a list (empty for none)`);
       if (s.use !== undefined) check(uses.has(s.use), `${at}.use: unknown control "${s.use}"`);
-      if (s.groups !== undefined) check(s.spawn.length > 0 && Number.isInteger(s.groups) && s.groups >= 1 && (s.groups === 1 || (s.groupSpacing ?? 0) > 0), `${at}.groups: needs enemies, a whole number >= 1, and groupSpacing > 0 for more than one`);
+      if (s.groups !== undefined) check(spawn.length > 0 && Number.isInteger(s.groups) && s.groups >= 1 && (s.groups === 1 || (s.groupSpacing ?? 0) > 0), `${at}.groups: needs enemies, a whole number >= 1, and groupSpacing > 0 for more than one`);
       if (s.spacing !== undefined) check(s.spacing > 0, `${at}.spacing must be > 0`);
-      if (s.waves !== undefined) check(s.spawn.length > 0 && Number.isInteger(s.waves) && s.waves >= 1, `${at}.waves: needs enemies, and a whole number >= 1`);
+      if (s.waves !== undefined) check(spawn.length > 0 && Number.isInteger(s.waves) && s.waves >= 1, `${at}.waves: needs enemies, and a whole number >= 1`);
       if (s.useCount !== undefined) check(!!s.use && Number.isInteger(s.useCount) && s.useCount >= 1, `${at}.useCount: needs a control to use, and a whole number >= 1`);
       for (const m of s.markers ?? []) check(Number.isFinite(m.dx) && Number.isFinite(m.dy) && m.radius > 0, `${at}.markers: need numbers dx, dy and radius > 0`);
       if (s.kill) {
@@ -184,19 +203,19 @@ export function validateGameData(d: GameData): string[] {
       }
       check((s.afterText === undefined) === (s.afterTouchText === undefined), `${at}: afterText and afterTouchText go together`);
       if (s.afterText !== undefined) check(!!s.use && s.afterText.length > 0 && !!s.afterTouchText, `${at}.afterText: needs a control to use, and text`);
-      for (const g of s.spawn) check(classIds.has(g.class) && Number.isInteger(g.count) && g.count > 0, `${at}.spawn: unknown class "${g.class}" or count not a whole number > 0`);
-      check(!!s.markers?.length || !!s.use || s.spawn.length > 0, `${at}: needs a ring, a control to use or enemies, or it clears at once`);
+      for (const g of spawn) check(classIds.has(g?.class) && Number.isInteger(g?.count) && g.count > 0, `${at}.spawn: unknown class "${g?.class}" or count not a whole number > 0`);
+      check(!!s.markers?.length || !!s.use || spawn.length > 0, `${at}: needs a ring, a control to use or enemies, or it clears at once`);
     }
   }
 
   // Frame build
   const fb = d.frames;
   check(fb.points > 0 && Number.isInteger(fb.maxPerStat) && fb.maxPerStat > 0, 'frames: need points > 0 and a whole maxPerStat > 0');
+  // Every stat is a speed, an HP total, a multiplier or a recharge time: both ends must be above 0.
   for (const s of FRAME_STATS) {
     const st = fb.stats?.[s];
-    check(!!st && Number.isFinite(st.min) && Number.isFinite(st.max), `frames.stats.${s}: needs min and max`);
+    check(!!st && Number.isFinite(st.min) && Number.isFinite(st.max) && st.min > 0 && st.max > 0, `frames.stats.${s}: needs min and max, both > 0`);
   }
-  check(fb.stats.speed.min > 0 && fb.stats.hp.min > 0 && fb.stats.reload.max > 0 && fb.stats.fireRate.max > 0 && fb.stats.dash.max > 0, 'frames.stats: speed, HP and the multipliers must stay above 0');
   const checkBuild = (build: Record<string, number> | undefined, at: string) => {
     if (!build) return check(false, `${at} is missing`);
     let total = 0;
@@ -214,7 +233,9 @@ export function validateGameData(d: GameData): string[] {
   const weaponIds = new Set(d.weapons.weapons.map((w) => w.id));
   const aimIds = new Set(d.aimModes.modes.map((m) => m.id));
   check(l.slots > 0, 'loadout.slots must be > 0');
-  check(l.enemyCount.min <= l.enemyCount.max, 'loadout.enemyCount: min must be <= max');
+  const ec = l.enemyCount;
+  check(!!ec && ec.min <= ec.max && ec.step > 0, 'loadout.enemyCount: need min <= max and step > 0');
+  check(!!ec && l.defaultLoadout.enemies >= ec.min && l.defaultLoadout.enemies <= ec.max, 'loadout.defaultLoadout.enemies must be within loadout.enemyCount');
   checkBuild(l.defaultLoadout.build, 'loadout.defaultLoadout.build');
   check(typeof l.defaultLoadout.name === 'string' && l.defaultLoadout.name.trim().length > 0, 'loadout.defaultLoadout.name must be a non-empty string');
   check(aimIds.has(l.defaultLoadout.aim), `loadout.defaultLoadout.aim: unknown aim mode "${l.defaultLoadout.aim}"`);
@@ -227,6 +248,7 @@ export function validateGameData(d: GameData): string[] {
   check(b.world.width > 0 && b.world.height > 0 && b.world.cellSize > 0, 'battle.world: sizes must be > 0');
   check(b.camera.minZoom > 0 && b.camera.minZoom <= b.camera.maxZoom, 'battle.camera: need 0 < minZoom <= maxZoom');
   check(b.camera.swingHold >= 0, 'battle.camera.swingHold must be >= 0');
+  check(b.ai.retargetMin >= 0 && b.ai.retargetMin <= b.ai.retargetMax, 'battle.ai: need 0 <= retargetMin <= retargetMax');
   const ca = b.ai.closeAim;
   check(ca.range >= 0 && ca.lead >= 0 && ca.lead <= 1 && ca.spread >= 0 && ca.spread <= 1 && ca.fireRate >= 1, 'battle.ai.closeAim: need range >= 0, lead and spread in 0..1, and fireRate >= 1');
   const ac = b.ai.aceCharges;

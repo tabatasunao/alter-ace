@@ -40,6 +40,7 @@ export class Combat {
    * opens with a flash and shakes the screen when it goes off near the ace.
    */
   explode(x: number, y: number, radius: number, dmg: number, team: Team, hit: Hit): void {
+    if (radius <= 0) return;
     const world = this.world;
     world.grid.eachNear(x, y, radius + 20, (u) => {
       if (u.team === team || !u.alive) return;

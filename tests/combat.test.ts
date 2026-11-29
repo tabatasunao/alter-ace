@@ -86,4 +86,13 @@ describe('Combat', () => {
     expect(edge.maxHp - edge.hp).toBeCloseTo(20);
     expect(friend.hp).toBe(friend.maxHp);
   });
+
+  it('does nothing for a blast of no radius (no NaN damage)', () => {
+    const world = arena(catalog);
+    const u = addSoldier(world, 'bulwark', ENEMY, 3000, 1000);
+    const fx = world.fx.length;
+    world.combat.explode(3000, 1000, 0, 40, ALLY, aceHit(catalog, 'bazooka'));
+    expect(u.hp).toBe(u.maxHp);
+    expect(world.fx.length).toBe(fx);
+  });
 });
